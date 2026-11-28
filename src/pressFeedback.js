@@ -4,41 +4,64 @@ import { useEffect } from "react";
 // moment the finger lands and keeps it for at least MIN_MS, so even a quick
 // tap shows a flash of colour (CSS :active alone is often too brief on a
 // touchscreen to see).
+//
+// Each finger (pointerId) and each button is tracked separately, so fast
+// typing with overlapping taps can't leave a key lit.
 const MIN_MS = 220;
+const SAFETY_MS = 4000; // never leave a button lit longer than this
 
 export function usePressFeedback() {
   useEffect(() => {
-    let current = null;
-    let downAt = 0;
-    let timer = null;
+    const byPointer = new Map(); // pointerId -> { el, downAt }
+    const timers = new Map(); // el -> timeout id
 
-    const release = () => {
-      const el = current;
-      if (!el) return;
-      current = null;
-      const wait = Math.max(0, MIN_MS - (performance.now() - downAt));
-      clearTimeout(timer);
-      timer = setTimeout(() => el.classList.remove("is-pressed"), wait);
+    const schedule = (el, wait) => {
+      clearTimeout(timers.get(el));
+      timers.set(
+        el,
+        setTimeout(() => {
+          timers.delete(el);
+          el.classList.remove("is-pressed");
+        }, wait)
+      );
     };
 
     const onDown = (event) => {
       const el = event.target instanceof Element ? event.target.closest("button, a[href]") : null;
       if (!el || el.disabled || el.classList.contains("wakeShield")) return;
-      if (current && current !== el) current.classList.remove("is-pressed");
-      clearTimeout(timer);
-      current = el;
-      downAt = performance.now();
+      byPointer.set(event.pointerId, { el, downAt: performance.now() });
       el.classList.add("is-pressed");
+      schedule(el, SAFETY_MS);
+    };
+
+    const onUp = (event) => {
+      const press = byPointer.get(event.pointerId);
+      if (!press) return;
+      byPointer.delete(event.pointerId);
+      const stillHeld = [...byPointer.values()].some((p) => p.el === press.el);
+      if (stillHeld) return;
+      schedule(press.el, Math.max(0, MIN_MS - (performance.now() - press.downAt)));
+    };
+
+    const clearAll = () => {
+      byPointer.clear();
+      for (const [el, id] of timers) {
+        clearTimeout(id);
+        el.classList.remove("is-pressed");
+      }
+      timers.clear();
     };
 
     document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("pointerup", release, true);
-    document.addEventListener("pointercancel", release, true);
+    document.addEventListener("pointerup", onUp, true);
+    document.addEventListener("pointercancel", onUp, true);
+    window.addEventListener("blur", clearAll);
     return () => {
-      clearTimeout(timer);
+      clearAll();
       document.removeEventListener("pointerdown", onDown, true);
-      document.removeEventListener("pointerup", release, true);
-      document.removeEventListener("pointercancel", release, true);
+      document.removeEventListener("pointerup", onUp, true);
+      document.removeEventListener("pointercancel", onUp, true);
+      window.removeEventListener("blur", clearAll);
     };
   }, []);
 }

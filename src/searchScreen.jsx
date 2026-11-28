@@ -109,6 +109,49 @@ export function SearchScreen({ query, setQuery, onSubmit, onClose, fetchSuggesti
     [buffer, onSubmit, query, setQuery]
   );
 
+  // Hold backspace to keep deleting: one character at a time after a short
+  // pause, then whole words once it has been held for a while.
+  const bufferRef = useRef(buffer);
+  bufferRef.current = buffer;
+  const repeatRef = useRef({ delay: null, interval: null, startedAt: 0 });
+
+  const deleteBack = (wholeWord) => {
+    if (bufferRef.current) {
+      setBuffer((current) => (wholeWord ? "" : current.slice(0, -1)));
+      return;
+    }
+    setQuery((current) => {
+      if (!wholeWord) return current.slice(0, -1);
+      const trimmedEnd = current.replace(/\s+$/, "");
+      // Latin words end at a space; for Chinese, remove one character.
+      const lastChar = trimmedEnd.slice(-1);
+      if (/[\u3400-\u9fff]/.test(lastChar)) return trimmedEnd.slice(0, -1);
+      const cut = trimmedEnd.lastIndexOf(" ");
+      return cut === -1 ? "" : trimmedEnd.slice(0, cut + 1);
+    });
+  };
+
+  const stopRepeat = () => {
+    clearTimeout(repeatRef.current.delay);
+    clearInterval(repeatRef.current.interval);
+    repeatRef.current.delay = null;
+    repeatRef.current.interval = null;
+  };
+
+  const startRepeat = () => {
+    stopRepeat();
+    deleteBack(false);
+    repeatRef.current.startedAt = performance.now();
+    repeatRef.current.delay = setTimeout(() => {
+      repeatRef.current.interval = setInterval(() => {
+        const held = performance.now() - repeatRef.current.startedAt;
+        deleteBack(held > 1600);
+      }, 90);
+    }, 450);
+  };
+
+  useEffect(() => stopRepeat, []);
+
   const pickCandidate = (item) => {
     setQuery((current) => current + item.word);
     setBuffer((current) => current.slice(item.matchedLength || current.length));
@@ -285,8 +328,18 @@ export function SearchScreen({ query, setQuery, onSubmit, onClose, fetchSuggesti
                   }
                   onPointerDown={(event) => {
                     event.preventDefault();
-                    if (!disabled) press(key);
+                    if (disabled) return;
+                    if (key === "backspace") {
+                      try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_error) {}
+                      startRepeat();
+                      return;
+                    }
+                    press(key);
                   }}
+                  onPointerUp={key === "backspace" ? stopRepeat : undefined}
+                  onPointerCancel={key === "backspace" ? stopRepeat : undefined}
+                  onLostPointerCapture={key === "backspace" ? stopRepeat : undefined}
+                  onContextMenu={(event) => event.preventDefault()}
                 >
                   {key === "backspace" ? <Delete size={30} strokeWidth={2} /> : null}
                   {key === "search" ? (

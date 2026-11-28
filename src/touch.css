@@ -197,3 +197,11 @@ a.is-pressed {
   font-size: 16px;
   line-height: 1.4;
 }
+
+/* Touchscreens can leave :hover stuck on the last button touched; keep the
+   resting look so only .is-pressed shows a press. */
+.railButton:hover { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88); }
+.railButton.primary:hover { color: #fff; }
+.railButton.active:hover,
+.nowRailButton:hover { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
+.ssKey { -webkit-touch-callout: none; touch-action: none; }
