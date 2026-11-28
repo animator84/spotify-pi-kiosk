@@ -152,7 +152,7 @@
 
 /* ---------- Screen dimming ---------- */
 .app { transition: opacity 250ms ease; }
-.app.is-dimmed { opacity: 0.4; transition: opacity 2s ease; }
+.app.is-dimmed { opacity: 0.3; transition: opacity 2s ease; }
 .wakeShield {
   position: fixed;
   inset: 0;
