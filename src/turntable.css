@@ -6,6 +6,8 @@
   --tt-text: #f4efe8;
   --tt-muted: #b3aa9f;
   --tt-accent: #f0a04b;
+  --tt-on-accent: #1a0f06;
+  --tt-highlight: #f4efe8;
   --tt-disc: min(380px, 79vh);
 
   position: absolute;
@@ -33,9 +35,31 @@
 .tt button:active { transform: scale(0.93); }
 .tt button:disabled { opacity: 0.35; cursor: default; }
 
+/* ---------- Full-bleed album art (Option 3) ---------- */
+.ttBackdrop {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(3px) saturate(1.1);
+  transform: translateZ(0) scale(1.04); /* own layer: painted once, never animated */
+  animation: ttArtIn 900ms ease both;
+}
+@keyframes ttArtIn { from { opacity: 0; } }
+.ttShade {
+  position: absolute;
+  inset: 0;
+  background: var(--tt-bg);
+}
+.tt.has-art .ttShade {
+  background: linear-gradient(90deg,
+    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 42%,
+    rgba(10, 8, 6, 0.88) 58%, rgba(10, 8, 6, 0.94) 100%);
+}
+.ttDeck, .ttInfo, .ttVolume { position: relative; z-index: 1; }
+
 /* ---------- Record deck ---------- */
 .ttDeck {
-  position: relative;
   flex: 0 0 52.5%;
   height: 100%;
 }
@@ -50,6 +74,10 @@
   border-radius: 50%;
 }
 .ttDiscShadow { background: #0a0908; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); }
+.tt.has-art .ttDiscShadow {
+  box-shadow: 0 0 0 5px #111, 0 0 0 9px var(--tt-highlight), 10px 14px 0 9px #111;
+  transition: box-shadow 600ms ease;
+}
 .ttDisc {
   animation: ttSpin 1.8s linear infinite; /* 33 1/3 rpm */
   animation-play-state: paused;
@@ -143,7 +171,7 @@
   border: 2px solid transparent !important;
 }
 .ttSquare.is-on {
-  background: #3a2a1a;
+  background: rgba(0, 0, 0, 0.5);
   color: var(--tt-accent);
   border-color: var(--tt-accent) !important;
 }
@@ -160,6 +188,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.tt.has-art .ttTitle {
+  font-size: 30px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-shadow: 3px 3px 0 #000;
+}
+.tt.has-art .ttArtist { color: #d6cec4; }
 .ttArtist {
   margin: 0;
   font-size: 18px;
@@ -198,8 +234,9 @@
   width: 96px; height: 96px;
   border-radius: 50%;
   background: var(--tt-accent);
-  color: #1a0f06;
-  box-shadow: 0 10px 26px rgba(240, 160, 75, 0.28);
+  color: var(--tt-on-accent);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms ease, background-color 600ms ease;
 }
 
 /* ---------- Volume column ---------- */
@@ -208,6 +245,7 @@
   box-sizing: border-box;
   padding: 14px 10px;
   background: #1b1816;
+  transition: background-color 600ms ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -262,3 +300,9 @@
 .ttVolBar.is-dragging .ttVolThumb { transform: scale(1.12); }
 .ttVolText { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ttVolume.is-disabled .ttVolFill { background: #5a524a; }
+
+.tt.has-art .ttVolume { background: rgba(0, 0, 0, 0.35); }
+.tt.has-art .ttSquare,
+.tt.has-art .ttRound { background: rgba(255, 255, 255, 0.1); }
+.tt.has-art .ttVolBtn { background: rgba(255, 255, 255, 0.12); }
+.ttFill, .ttVolFill { transition: height 250ms ease, background-color 600ms ease; }

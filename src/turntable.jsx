@@ -10,6 +10,7 @@ import {
   SkipBack,
   SkipForward
 } from "lucide-react";
+import { useCoverColors } from "./coverColors.js";
 import "./turntable.css";
 
 const VOLUME_STEP = 5;
@@ -34,6 +35,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
   const duration = item?.duration_ms || 0;
   const pct = duration ? Math.min(100, (progress / duration) * 100) : 0;
   const art = pickImage(item?.album?.images || item?.images);
+  const colors = useCoverColors(art?.url);
   const artist = item?.artists?.map((a) => a.name).join(", ") || item?.show?.name || "";
 
   const remoteVolume = player?.device?.volume_percent;
@@ -106,7 +108,23 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
       : onCommand("/api/player/play", {}, "PUT");
 
   return (
-    <section className={`tt ${isPlaying ? "is-playing" : ""}`}>
+    <section
+      className={`tt ${isPlaying ? "is-playing" : ""} ${art ? "has-art" : ""}`}
+      style={{
+        "--tt-accent": colors.accent,
+        "--tt-on-accent": colors.onAccent,
+        "--tt-highlight": colors.highlight
+      }}
+    >
+      {art ? (
+        <div
+          key={art.url}
+          className="ttBackdrop"
+          style={{ backgroundImage: `url("${art.url}")` }}
+          aria-hidden="true"
+        />
+      ) : null}
+      <div className="ttShade" aria-hidden="true" />
       <div className="ttDeck">
         <div className="ttDiscShadow" />
         <div className="ttDisc">

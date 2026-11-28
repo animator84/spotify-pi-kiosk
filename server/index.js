@@ -104,6 +104,33 @@ app.put("/api/tracks/:id/saved", route(async (req) => spotify.saveTrack(req.para
 app.delete("/api/tracks/:id/saved", route(async (req) => spotify.removeTrack(req.params.id)));
 
 app.get("/api/browse/home", route(async () => spotify.browseHome()));
+// Same-origin copy of a Spotify cover image, so the screen can read its
+// colours. Only Spotify's image hosts are allowed.
+const COVER_HOSTS = /^(i\.scdn\.co|mosaic\.scdn\.co|image-cdn-[a-z0-9-]+\.spotifycdn\.com|[a-z0-9-]+\.spotifycdn\.com)$/i;
+app.get("/api/cover", async (req, res) => {
+  let target;
+  try {
+    target = new URL(String(req.query.url || ""));
+  } catch (_error) {
+    return res.status(400).end();
+  }
+  if (target.protocol !== "https:" || !COVER_HOSTS.test(target.hostname)) {
+    return res.status(400).end();
+  }
+  try {
+    const upstream = await fetch(target, { signal: AbortSignal.timeout(8000) });
+    const type = upstream.headers.get("content-type") || "";
+    if (!upstream.ok || !type.startsWith("image/")) return res.status(502).end();
+    const body = Buffer.from(await upstream.arrayBuffer());
+    if (body.length > 2_000_000) return res.status(502).end();
+    res.set("Content-Type", type);
+    res.set("Cache-Control", "public, max-age=86400");
+    res.send(body);
+  } catch (_error) {
+    res.status(502).end();
+  }
+});
+
 app.get("/api/search", route(async (req) => spotify.search(String(req.query.q || ""), String(req.query.type || "track,album,playlist,artist"))));
 app.get("/api/playlists/:id", route(async (req) => spotify.playlist(req.params.id)));
 app.get("/api/albums/:id", route(async (req) => spotify.album(req.params.id)));
