@@ -187,3 +187,13 @@ a.is-pressed {
 .bigRow.is-pressed { transform: scale(0.985) !important; }
 .tile.is-pressed { background-color: transparent !important; transform: scale(0.96) !important; }
 .tile.is-pressed .tileArt { outline: 4px solid var(--tt-accent, #f0a04b); outline-offset: -4px; }
+
+.songsHidden {
+  margin: 4px 16px 12px 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 16px;
+  line-height: 1.4;
+}

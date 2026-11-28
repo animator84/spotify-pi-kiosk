@@ -480,8 +480,47 @@ export class SpotifyClient {
     return this.request(`/search?${params}`);
   }
 
-  playlist(id) {
-    return this.request(`/playlists/${encodeURIComponent(id)}`);
+  // Since Spotify's February 2026 changes, a playlist's songs are under
+  // "items" (each row's song under "item"), and only for playlists the
+  // signed-in user owns or collaborates on. Older responses used
+  // "tracks"/"track"; both shapes are handled. Returns the playlist plus
+  // songList (up to MAX_PLAYLIST_SONGS) and songsHidden when Spotify won't
+  // share the songs.
+  async playlist(id) {
+    const MAX_PLAYLIST_SONGS = 300;
+    const playlistId = encodeURIComponent(id);
+    const data = await this.request(`/playlists/${playlistId}`);
+    let page = data?.items && !Array.isArray(data.items) ? data.items : data?.tracks;
+    if (!page?.items) {
+      // Not embedded: ask the items endpoint directly (403 if not allowed).
+      page = await this.request(`/playlists/${playlistId}/items?limit=50`).catch(() => null);
+    }
+    const rows = [...(page?.items || [])];
+    let next = page?.next || null;
+    let pages = 0;
+    while (next && rows.length < MAX_PLAYLIST_SONGS && pages < 5) {
+      pages += 1;
+      const path = next.startsWith(SPOTIFY_API) ? next.slice(SPOTIFY_API.length) : null;
+      if (!path) break;
+      try {
+        const more = await this.request(path);
+        rows.push(...(more?.items || []));
+        next = more?.next || null;
+      } catch (_error) {
+        break;
+      }
+    }
+    const songList = rows
+      .map((row) => row?.item || row?.track)
+      .filter((song) => song && song.uri && !song.is_local)
+      .slice(0, MAX_PLAYLIST_SONGS);
+    const total = page?.total ?? null;
+    return {
+      ...data,
+      songList,
+      songTotal: total,
+      songsHidden: songList.length === 0 && total !== 0
+    };
   }
 
   album(id) {
@@ -495,12 +534,14 @@ export class SpotifyClient {
   async artistDetail(id) {
     const market = encodeURIComponent(this.config.market || "US");
     const artistId = encodeURIComponent(id);
+    // Top tracks was removed for development-mode apps in February 2026, and
+    // albums may be limited: don't let either break the artist page.
     const [artist, albums, topTracks] = await Promise.all([
       this.artist(id),
       this.request(
-        `/artists/${artistId}/albums?include_groups=album,single&limit=24&market=${market}`
-      ),
-      this.request(`/artists/${artistId}/top-tracks?market=${market}`)
+        `/artists/${artistId}/albums?include_groups=album,single&limit=10&market=${market}`
+      ).catch(() => null),
+      this.request(`/artists/${artistId}/top-tracks?market=${market}`).catch(() => null)
     ]);
     return {
       ...artist,

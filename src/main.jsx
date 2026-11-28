@@ -1302,10 +1302,12 @@ function CollectionDetail({ detail, onPlay, onBack }) {
   const image = largestImage(data.images || data.album?.images || []);
   const uri = data.uri;
   const tracks = detail.kind === "playlists"
-    ? data.tracks?.items?.map((row) => row.track).filter(Boolean) || []
+    ? data.songList || data.tracks?.items?.map((row) => row.track).filter(Boolean) || []
     : detail.kind === "albums"
       ? data.tracks?.items || []
       : [];
+  const songsHidden = detail.kind === "playlists" && data.songsHidden;
+  const count = detail.kind === "playlists" ? data.songTotal ?? tracks.length : tracks.length;
   return (
     <section className="detail">
       <div className="detailHero">
@@ -1319,7 +1321,10 @@ function CollectionDetail({ detail, onPlay, onBack }) {
         <div>
           <p className="eyebrow">{detail.kind.replace(/s$/, "")}</p>
           <h1>{data.name}</h1>
-          <p>{artists(data) || data.owner?.display_name || readableType(data)}</p>
+          <p>
+            {artists(data) || data.owner?.display_name || readableType(data)}
+            {count ? ` · ${count} songs` : ""}
+          </p>
           <button
             className="primaryAction"
             onClick={() => onPlay("/api/player/play", { contextUri: uri }, "PUT")}
@@ -1328,11 +1333,18 @@ function CollectionDetail({ detail, onPlay, onBack }) {
           </button>
         </div>
       </div>
+      {songsHidden ? (
+        <p className="songsHidden">
+          Spotify only lets this player list the songs of playlists you created
+          or collaborate on. Tap Play to play the whole playlist.
+        </p>
+      ) : null}
       <div className="trackList">
-        {tracks.slice(0, 30).map((track) => (
+        {tracks.map((track, index) => (
           <BigTrackRow
-            key={track.id || track.uri}
+            key={`${track.id || track.uri}-${index}`}
             track={detail.kind === "albums" ? { ...track, album: data } : track}
+            contextUri={uri}
             onPlay={onPlay}
           />
         ))}
@@ -1407,13 +1419,18 @@ function ArtistDetail({ data, onPlay, onBack, onDetail }) {
   );
 }
 
-function BigTrackRow({ track, subtitle, onPlay }) {
+function BigTrackRow({ track, subtitle, contextUri, onPlay }) {
   const image = smallestUsableImage(track.album?.images || track.images || []);
+  // Inside a playlist or album, start at this song and carry on through the
+  // rest of the playlist/album; elsewhere, play just the song.
+  const body = contextUri
+    ? { contextUri, offset: { uri: track.uri } }
+    : { uri: track.uri };
   return (
     <button
       type="button"
       className="bigRow"
-      onClick={() => onPlay("/api/player/play", { uri: track.uri }, "PUT")}
+      onClick={() => onPlay("/api/player/play", body, "PUT")}
     >
       {image
         ? <img className="bigRowArt" src={image.url} alt="" draggable={false} />
