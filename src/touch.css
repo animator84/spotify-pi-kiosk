@@ -205,3 +205,48 @@ a.is-pressed {
 .railButton.active:hover,
 .nowRailButton:hover { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
 .ssKey { -webkit-touch-callout: none; touch-action: none; }
+
+/* ---------- Shut down ---------- */
+.railPower {
+  width: 92px;
+  height: 56px;
+  flex-shrink: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+}
+.railPower:hover { background: transparent; color: rgba(255, 255, 255, 0.5); }
+.powerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 80px;
+  background: rgba(10, 8, 6, 0.94);
+  color: #f4efe8;
+  text-align: center;
+  animation: powerIn 200ms ease both;
+}
+@keyframes powerIn { from { opacity: 0; } }
+.powerOverlay h2 { margin: 4px 0 0; font-size: 30px; font-weight: 600; }
+.powerOverlay p { margin: 0; font-size: 18px; line-height: 1.4; color: rgba(244, 239, 232, 0.75); }
+.powerOverlay .powerHint { font-size: 15px; color: rgba(244, 239, 232, 0.5); }
+.powerOverlay.is-off { background: #000; }
+.powerActions { display: flex; gap: 16px; margin-top: 18px; }
+.powerActions button {
+  height: 76px;
+  min-width: 220px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+}
+.powerCancel { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.powerConfirm { background: #e5484d; color: #fff; }
+.railPower { margin-top: auto; }
+.nowRailButton + .railPower { margin-top: 0; }

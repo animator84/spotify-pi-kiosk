@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { spawn } from "node:child_process";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,6 +105,21 @@ app.put("/api/tracks/:id/saved", route(async (req) => spotify.saveTrack(req.para
 app.delete("/api/tracks/:id/saved", route(async (req) => spotify.removeTrack(req.params.id)));
 
 app.get("/api/browse/home", route(async () => spotify.browseHome()));
+// Safe shutdown from the touchscreen. The server only listens on 127.0.0.1,
+// so only the Pi itself can call this. update.sh installs a sudoers rule
+// that allows exactly "systemctl poweroff" for this user.
+app.post("/api/system/shutdown", (req, res) => {
+  if (req.body?.confirm !== true) return res.status(400).json({ error: "Not confirmed" });
+  res.json({ ok: true });
+  setTimeout(() => {
+    const child = spawn("sudo", ["-n", "/usr/bin/systemctl", "poweroff"], { stdio: "ignore" });
+    child.on("error", (error) => console.error("Shutdown failed:", error.message));
+    child.on("exit", (code) => {
+      if (code) console.error(`Shutdown command exited with ${code}`);
+    });
+  }, 1500);
+});
+
 // Same-origin copy of a Spotify cover image, so the screen can read its
 // colours. Only Spotify's image hosts are allowed.
 const COVER_HOSTS = /^(i\.scdn\.co|mosaic\.scdn\.co|image-cdn-[a-z0-9-]+\.spotifycdn\.com|[a-z0-9-]+\.spotifycdn\.com)$/i;

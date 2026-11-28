@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   ChevronLeft,
   Disc3,
+  Power,
   Heart,
   Home,
   Library,
@@ -86,6 +87,17 @@ function App() {
   // While dimmed or black, the first touch only wakes the screen. The shield
   // stays up briefly after waking so that touch can't press what's underneath.
   usePressFeedback();
+  const [powerStep, setPowerStep] = useState(null); // null | "confirm" | "off"
+  const shutDown = async () => {
+    setPowerStep("off");
+    if (isDemo) return;
+    try {
+      await api("/api/system/shutdown", { method: "POST", body: JSON.stringify({ confirm: true }) });
+    } catch (apiError) {
+      setPowerStep(null);
+      showError(`Couldn't shut down: ${apiError.message}`);
+    }
+  };
   const [wakeHold, setWakeHold] = useState(false);
   const wakeTimerRef = useRef(null);
   const showWakeShield = dimmed || blackedOut || wakeHold;
@@ -503,6 +515,7 @@ function App() {
           onHome={goHome}
           onSearch={openSearch}
           onNow={openNowPlaying}
+          onPower={() => setPowerStep("confirm")}
         />
       ) : null}
 
@@ -560,6 +573,10 @@ function App() {
           </PageLayer>
         ) : null}
       </div>
+
+      {powerStep ? (
+        <PowerOverlay step={powerStep} onCancel={() => setPowerStep(null)} onConfirm={shutDown} />
+      ) : null}
 
       {showWakeShield ? (
         <button
@@ -692,7 +709,31 @@ function pageTransitionName(from, to) {
   return "fade";
 }
 
-function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow }) {
+function PowerOverlay({ step, onCancel, onConfirm }) {
+  if (step === "off") {
+    return (
+      <div className="powerOverlay is-off" role="status">
+        <Power size={48} />
+        <h2>Shutting down…</h2>
+        <p>When the screen shows “No Signal” (about 15 seconds), it’s safe to unplug.</p>
+        <p className="powerHint">To turn it back on, unplug it and plug it back in.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="powerOverlay" role="dialog" aria-modal="true" aria-label="Shut down">
+      <Power size={44} />
+      <h2>Shut down the player?</h2>
+      <p>The music on your speaker keeps playing. You can unplug the player once it’s off.</p>
+      <div className="powerActions">
+        <button type="button" className="powerCancel" onClick={onCancel}>Cancel</button>
+        <button type="button" className="powerConfirm" onClick={onConfirm}>Shut down</button>
+      </div>
+    </div>
+  );
+}
+
+function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow, onPower }) {
   return (
     <nav className="sideRail" aria-label="Library controls">
       <button
@@ -717,6 +758,9 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
           <span className="railLabel">Playing</span>
         </button>
       ) : null}
+      <button className="railButton railPower" onClick={onPower} aria-label="Shut down">
+        <Power size={26} />
+      </button>
     </nav>
   );
 }

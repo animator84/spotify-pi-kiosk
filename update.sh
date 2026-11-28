@@ -27,6 +27,15 @@ if [ -d dist ]; then mv dist dist.old; fi
 mv dist-new dist
 rm -rf dist.old
 
+echo "==> Allowing the on-screen Shut down button"
+RULE="/etc/sudoers.d/spotify-kiosk-power"
+TMP_RULE="$(mktemp)"
+echo "$(id -un) ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff" > "$TMP_RULE"
+if sudo visudo -cf "$TMP_RULE" >/dev/null; then
+  sudo install -m 0440 -o root -g root "$TMP_RULE" "$RULE"
+fi
+rm -f "$TMP_RULE"
+
 echo "==> Restarting"
 sudo systemctl restart spotify-kiosk.service
 systemctl --user restart spotify-kiosk-browser.service
