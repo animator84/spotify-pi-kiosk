@@ -32,6 +32,7 @@ import {
 import { readDemoMode } from "./demoMode.js";
 import { Turntable } from "./turntable.jsx";
 import { SearchScreen } from "./searchScreen.jsx";
+import { rememberSearch } from "./recentSearches.js";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -294,10 +295,32 @@ function App() {
     loadHome();
   };
 
-  const runSearch = async (event) => {
-    event?.preventDefault();
+  const fetchSuggestions = useCallback(async (text) => {
+    const data = isDemo
+      ? demoSearch(text)
+      : await api(`/api/search?q=${encodeURIComponent(text)}&type=artist,track`);
+    const artistItems = (data?.artists?.items || [])
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((artist) => ({ text: artist.name, kind: "artist" }));
+    const trackItems = (data?.tracks?.items || [])
+      .filter(Boolean)
+      .slice(0, 6)
+      .map((track) => {
+        const by = track.artists?.[0]?.name;
+        return {
+          text: by ? `${track.name} · ${by}` : track.name,
+          search: by ? `${track.name} ${by}` : track.name,
+          kind: "track"
+        };
+      });
+    return [...artistItems, ...trackItems];
+  }, [isDemo]);
+
+  const runSearch = async (eventOrText) => {
+    if (typeof eventOrText !== "string") eventOrText?.preventDefault?.();
     interact();
-    const nextQuery = query.trim();
+    const nextQuery = (typeof eventOrText === "string" ? eventOrText : query).trim();
     if (!nextQuery) {
       setSearchResults(null);
       setView("library");
@@ -314,6 +337,7 @@ function App() {
       );
       setView("library");
       setSearchOpen(false);
+      rememberSearch(nextQuery);
       clearError();
     } catch (apiError) {
       showError(apiError.message);
@@ -486,6 +510,7 @@ function App() {
           setQuery={setQuery}
           onSubmit={runSearch}
           onClose={() => setSearchOpen(false)}
+          fetchSuggestions={fetchSuggestions}
         />
       ) : null}
 

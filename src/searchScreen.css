@@ -38,7 +38,7 @@
   flex: 0 0 auto;
   display: flex;
   gap: 10px;
-  padding: 12px 12px 8px;
+  padding: 10px 12px 6px;
 }
 .ssIconBtn {
   flex: 0 0 64px;
@@ -75,6 +75,68 @@
   caret-color: var(--ss-accent);
 }
 .ssField input::placeholder { color: #7d756c; }
+.ssText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--ss-text);
+  direction: ltr;
+}
+.ssBuffer { color: var(--ss-accent); text-decoration: underline; text-underline-offset: 6px; }
+.ssCaret {
+  flex: 0 0 2px;
+  height: 30px;
+  margin-left: 2px;
+  background: var(--ss-accent);
+  animation: ssBlink 1s steps(1) infinite;
+}
+@keyframes ssBlink { 50% { opacity: 0; } }
+.ssPlaceholder { color: #7d756c; font-size: 22px; }
+
+/* ---------- Suggestion / candidate strip ---------- */
+.ssStrip {
+  flex: 0 0 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+.ssStrip::-webkit-scrollbar { display: none; }
+.ssChip {
+  flex: 0 0 auto;
+  height: 52px;
+  max-width: 320px;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: #24201d;
+  color: var(--ss-text);
+  font-size: 19px;
+  white-space: nowrap;
+}
+.ssChip span { overflow: hidden; text-overflow: ellipsis; }
+.ssChip svg { color: var(--ss-muted); flex-shrink: 0; }
+.ssChip:active { background: var(--ss-key-down); }
+.ssChip--hanzi { font-size: 26px; padding: 0 20px; min-width: 56px; }
+.ssChip--hanzi:first-of-type { background: #3a2a1a; color: var(--ss-accent); }
+.ssPinyin {
+  flex: 0 0 auto;
+  padding: 0 8px 0 4px;
+  color: var(--ss-accent);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ssHint { color: #8a8178; font-size: 17px; white-space: nowrap; padding-left: 6px; }
 .ssClear {
   flex: 0 0 48px;
   height: 48px;
@@ -90,7 +152,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ss-gap);
-  padding: 4px 12px 12px;
+  padding: 2px 12px 10px;
 }
 .ssRow {
   flex: 1;
@@ -110,7 +172,8 @@
 }
 .ssKey:active:not(:disabled) { background: var(--ss-key-down); transform: scale(0.94); }
 .ssKey--back { flex-basis: calc(var(--ss-unit) * 2 + var(--ss-gap)); background: #3a3530; }
-.ssKey--mode { flex-basis: calc(var(--ss-unit) * 1.5 + var(--ss-gap) / 2); font-size: 20px; background: #3a3530; }
+.ssKey--mode { flex-basis: calc(var(--ss-unit) * 1.5 + var(--ss-gap) / 2); font-size: 22px; background: #3a3530; text-transform: none; }
+.ssKey--mode.is-on { background: #3a2a1a; color: var(--ss-accent); box-shadow: inset 0 0 0 2px var(--ss-accent); }
 .ssKey--space { flex: 1 1 auto; font-size: 20px; text-transform: none; color: var(--ss-muted); }
 .ssKey--go {
   flex-basis: calc(var(--ss-unit) * 3 + var(--ss-gap) * 2);
