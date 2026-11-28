@@ -16,3 +16,6 @@ coverage/
 *.swp
 *~
 Thumbs.db
+
+public/pinyin/
+dist-new/

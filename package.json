@@ -15,7 +15,9 @@
     "build": "vite build",
     "start": "NODE_ENV=production node server/index.js",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "prebuild": "node scripts/copy-pinyin-dict.mjs",
+    "predev": "node scripts/copy-pinyin-dict.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

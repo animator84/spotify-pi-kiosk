@@ -8,7 +8,8 @@ export function loadPinyinEngine() {
   if (!enginePromise) {
     enginePromise = Promise.all([
       import("pinyin-ime"),
-      import("pinyin-ime/dictionary/google_pinyin_dict")
+      // Served as a static file (copied by scripts/copy-pinyin-dict.mjs).
+      import(/* @vite-ignore */ new URL("/pinyin/google_pinyin_dict.js", window.location.origin).href)
     ])
       .then(([lib, dictModule]) => lib.createPinyinEngine(dictModule.dict))
       .catch((error) => {
