@@ -33,6 +33,7 @@ import { readDemoMode } from "./demoMode.js";
 import { Turntable } from "./turntable.jsx";
 import { SearchScreen } from "./searchScreen.jsx";
 import { rememberSearch } from "./recentSearches.js";
+import { usePressFeedback } from "./pressFeedback.js";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -84,6 +85,7 @@ function App() {
   const dimmed = isPlaying && idleFor > DIM_TIMEOUT_MS;
   // While dimmed or black, the first touch only wakes the screen. The shield
   // stays up briefly after waking so that touch can't press what's underneath.
+  usePressFeedback();
   const [wakeHold, setWakeHold] = useState(false);
   const wakeTimerRef = useRef(null);
   const showWakeShield = dimmed || blackedOut || wakeHold;

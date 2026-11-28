@@ -166,3 +166,24 @@
 }
 .wakeShield.is-black { background: #000; animation: wakeFadeToBlack 2s ease both; }
 @keyframes wakeFadeToBlack { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Press feedback (class added by usePressFeedback) ---------- */
+button.is-pressed,
+a.is-pressed {
+  background-color: color-mix(in srgb, var(--tt-accent, #f0a04b) 70%, rgba(0, 0, 0, 0.35)) !important;
+  color: #fff !important;
+  transform: scale(0.93) !important;
+  transition: none !important;
+}
+/* Buttons that are already the accent colour get brighter instead. */
+.ttPlay.is-pressed,
+.ssKey--go.is-pressed,
+.bigRowPlay.is-pressed,
+.primaryAction.is-pressed {
+  background-color: var(--tt-accent, #f0a04b) !important;
+  color: var(--tt-on-accent, #1a0f06) !important;
+  filter: brightness(1.25);
+}
+.bigRow.is-pressed { transform: scale(0.985) !important; }
+.tile.is-pressed { background-color: transparent !important; transform: scale(0.96) !important; }
+.tile.is-pressed .tileArt { outline: 4px solid var(--tt-accent, #f0a04b); outline-offset: -4px; }
