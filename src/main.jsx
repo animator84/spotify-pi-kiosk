@@ -29,9 +29,10 @@ import {
   VirtualKeyboard
 } from "./virtualKeyboard.jsx";
 import { readDemoMode } from "./demoMode.js";
+import { Turntable } from "./turntable.jsx";
 
-const REFRESH_PLAYING_MS = 5000;
-const REFRESH_IDLE_MS = 10000;
+const REFRESH_PLAYING_MS = 15000;
+const REFRESH_IDLE_MS = 30000;
 const PROGRESS_DRIFT_MS = 2500;
 const BROWSE_TIMEOUT_MS = 30000;
 const NOW_FOCUS_TIMEOUT_MS = 15000;
@@ -479,20 +480,12 @@ function App() {
       <div className="pageStack">
         {view === "now" && hasPlayback ? (
           <PageLayer transition={pageTransition}>
-            <NowPlaying
+            <Turntable
               item={item}
-              image={albumImage}
               player={player}
               progress={progress}
-              isDemo={isDemo}
-              isPlaying={isPlaying}
-              focused={nowFocusMode}
-              deviceName={deviceName}
-              deviceHintEnabled={config?.deviceHint?.enabled !== false}
-              deviceHintIntervalMs={config?.deviceHint?.intervalMs ?? 300000}
               onCommand={command}
-              onPlayTrack={playTrack}
-              onToggleSaved={toggleSaved}
+              onSearch={openSearch}
               onLibrary={goHome}
             />
           </PageLayer>
@@ -925,7 +918,7 @@ function NowPlaying({
 
   useEffect(() => {
     refreshQueue();
-    const interval = setInterval(refreshQueue, isPlaying ? 5000 : 12000);
+    const interval = setInterval(refreshQueue, isPlaying ? 30000 : 60000);
     return () => clearInterval(interval);
   }, [refreshQueue, isPlaying, item?.id]);
 

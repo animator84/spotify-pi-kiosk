@@ -475,7 +475,7 @@ export class SpotifyClient {
     return { playlists, recent, topTracks, topArtists };
   }
 
-  search(query, type = "track,album,playlist,artist", limit = 12) {
+  search(query, type = "track,album,playlist,artist", limit = 10) {
     const params = new URLSearchParams({ q: query, type, limit: String(limit) });
     return this.request(`/search?${params}`);
   }

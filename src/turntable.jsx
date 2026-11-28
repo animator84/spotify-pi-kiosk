@@ -1,0 +1,150 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ListMusic,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  Search,
+  Shuffle,
+  SkipBack,
+  SkipForward
+} from "lucide-react";
+import "./turntable.css";
+
+const VOLUME_STEP = 5;
+const VOLUME_SEND_DELAY_MS = 500;
+
+function formatMs(ms) {
+  const total = Math.max(0, Math.floor((ms || 0) / 1000));
+  const m = Math.floor(total / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function pickImage(images) {
+  const list = [...(images || [])].sort((a, b) => (a.width || 0) - (b.width || 0));
+  // Smallest image that is still sharp on a ~150px label.
+  return list.find((img) => (img.width || 0) >= 300) || list[list.length - 1] || null;
+}
+
+export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary }) {
+  const isPlaying = Boolean(player?.is_playing);
+  const shuffleOn = Boolean(player?.shuffle_state);
+  const duration = item?.duration_ms || 0;
+  const pct = duration ? Math.min(100, (progress / duration) * 100) : 0;
+  const art = pickImage(item?.album?.images || item?.images);
+  const artist = item?.artists?.map((a) => a.name).join(", ") || item?.show?.name || "";
+
+  const remoteVolume = player?.device?.volume_percent;
+  const supportsVolume = player?.device?.supports_volume !== false;
+  const [volume, setVolume] = useState(remoteVolume ?? 50);
+  const sendTimer = useRef(null);
+  const pending = useRef(false);
+
+  useEffect(() => {
+    if (!pending.current && typeof remoteVolume === "number") setVolume(remoteVolume);
+  }, [remoteVolume]);
+
+  useEffect(() => () => clearTimeout(sendTimer.current), []);
+
+  const nudgeVolume = (delta) => {
+    setVolume((current) => {
+      const next = Math.max(0, Math.min(100, current + delta));
+      pending.current = true;
+      clearTimeout(sendTimer.current);
+      sendTimer.current = setTimeout(() => {
+        pending.current = false;
+        onCommand("/api/player/volume", { percent: next });
+      }, VOLUME_SEND_DELAY_MS);
+      return next;
+    });
+  };
+
+  const togglePlay = () =>
+    isPlaying
+      ? onCommand("/api/player/pause", null, "PUT")
+      : onCommand("/api/player/play", {}, "PUT");
+
+  return (
+    <section className={`tt ${isPlaying ? "is-playing" : ""}`}>
+      <div className="ttDeck">
+        <div className="ttDiscShadow" />
+        <div className="ttDisc">
+          <div className="ttGrooves" />
+          <div className="ttLabel">
+            {art ? <img src={art.url} alt="" draggable="false" /> : <div className="ttLabelEmpty" />}
+            <div className="ttSpindle" />
+          </div>
+        </div>
+        <div className="ttSheen" aria-hidden="true" />
+        <div className="ttArmBase" aria-hidden="true" />
+        <div className="ttArm" aria-hidden="true">
+          <div className="ttArmRod" />
+          <div className="ttArmHead" />
+        </div>
+      </div>
+
+      <div className="ttInfo">
+        <div className="ttTopRow">
+          <button className="ttSquare" onClick={onSearch} aria-label="Search">
+            <Search size={24} strokeWidth={2.2} />
+          </button>
+          <button className="ttSquare" onClick={onLibrary} aria-label="Library">
+            <ListMusic size={24} strokeWidth={2.2} />
+          </button>
+          <div className="ttSpacer" />
+          <button
+            className={`ttSquare ${shuffleOn ? "is-on" : ""}`}
+            onClick={() => onCommand("/api/player/shuffle", { state: !shuffleOn })}
+            aria-label="Shuffle"
+            aria-pressed={shuffleOn}
+          >
+            <Shuffle size={24} strokeWidth={2.2} />
+          </button>
+        </div>
+
+        <div className="ttText" key={item?.id || item?.name}>
+          <h1 className="ttTitle">{item?.name || "Nothing playing"}</h1>
+          <p className="ttArtist">{artist}</p>
+        </div>
+
+        <div className="ttProgress">
+          <div className="ttTrack">
+            <div className="ttFill" style={{ width: `${pct}%` }} />
+            <div className="ttThumb" style={{ left: `${pct}%` }} />
+          </div>
+          <div className="ttTimes">
+            <span>{formatMs(progress)}</span>
+            <span>{formatMs(duration)}</span>
+          </div>
+        </div>
+
+        <div className="ttControls">
+          <button className="ttRound" onClick={() => onCommand("/api/player/previous")} aria-label="Previous song">
+            <SkipBack size={30} fill="currentColor" />
+          </button>
+          <button className="ttPlay" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
+            {isPlaying ? <Pause size={40} fill="currentColor" /> : <Play size={40} fill="currentColor" />}
+          </button>
+          <button className="ttRound" onClick={() => onCommand("/api/player/next")} aria-label="Next song">
+            <SkipForward size={30} fill="currentColor" />
+          </button>
+        </div>
+      </div>
+
+      <div className={`ttVolume ${supportsVolume ? "" : "is-disabled"}`}>
+        <button className="ttVolBtn" onClick={() => nudgeVolume(VOLUME_STEP)} disabled={!supportsVolume} aria-label="Volume up">
+          <Plus size={28} strokeWidth={2.6} />
+        </button>
+        <div className="ttVolBar" role="img" aria-label={`Volume ${volume} percent`}>
+          <div className="ttVolFill" style={{ height: `${volume}%` }} />
+        </div>
+        <div className="ttVolText">{volume}%</div>
+        <button className="ttVolBtn" onClick={() => nudgeVolume(-VOLUME_STEP)} disabled={!supportsVolume} aria-label="Volume down">
+          <Minus size={28} strokeWidth={2.6} />
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,239 @@
+/* Turntable now-playing screen, designed for an 800x480 touchscreen. */
+.tt {
+  --tt-bg: #141210;
+  --tt-surface: #24201d;
+  --tt-surface-2: #2b2724;
+  --tt-text: #f4efe8;
+  --tt-muted: #b3aa9f;
+  --tt-accent: #f0a04b;
+  --tt-disc: min(380px, 79vh);
+
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  background: var(--tt-bg);
+  color: var(--tt-text);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tt button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease, background-color 160ms ease;
+}
+.tt button:active { transform: scale(0.93); }
+.tt button:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------- Record deck ---------- */
+.ttDeck {
+  position: relative;
+  flex: 0 0 52.5%;
+  height: 100%;
+}
+.ttDiscShadow,
+.ttDisc,
+.ttSheen {
+  position: absolute;
+  left: calc(50% - var(--tt-disc) / 2 + 2px);
+  top: calc(50% - var(--tt-disc) / 2);
+  width: var(--tt-disc);
+  height: var(--tt-disc);
+  border-radius: 50%;
+}
+.ttDiscShadow { background: #0a0908; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); }
+.ttDisc {
+  animation: ttSpin 1.8s linear infinite; /* 33 1/3 rpm */
+  animation-play-state: paused;
+  will-change: transform;
+}
+.tt.is-playing .ttDisc { animation-play-state: running; }
+@keyframes ttSpin { to { transform: rotate(360deg); } }
+
+.ttGrooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at 50% 50%, #0e0d0c 0 2px, #1a1816 2px 3px);
+  box-shadow: inset 0 0 0 6px #0e0d0c, inset 0 0 0 7px #2a2622;
+}
+.ttLabel {
+  position: absolute;
+  inset: 30.5%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: conic-gradient(from 200deg, #f0a04b, #c2410c, #7c2d12, #f0a04b);
+}
+.ttLabel img,
+.ttLabelEmpty { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ttSpindle {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 14px; height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--tt-bg);
+  border: 2px solid rgba(0, 0, 0, 0.5);
+}
+.ttSheen {
+  pointer-events: none;
+  background: conic-gradient(from 300deg,
+    rgba(255,255,255,0) 0deg, rgba(255,255,255,0.07) 22deg, rgba(255,255,255,0) 50deg,
+    rgba(255,255,255,0) 180deg, rgba(255,255,255,0.05) 205deg, rgba(255,255,255,0) 235deg);
+}
+
+/* Tonearm: pivots at the top right of the deck. */
+.ttArmBase {
+  position: absolute;
+  right: 4px; top: 22px;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--tt-surface-2);
+  border: 2px solid #3a3530;
+  box-sizing: border-box;
+}
+.ttArm {
+  position: absolute;
+  right: 21px; top: 40px;
+  width: 14px; height: 250px;
+  transform-origin: 7px 6px;
+  transform: rotate(-7deg);
+  transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.tt.is-playing .ttArm { transform: rotate(17deg); }
+.ttArmRod {
+  position: absolute; left: 4px; top: 0;
+  width: 6px; height: 222px; border-radius: 3px;
+  background: linear-gradient(90deg, #8e877f, #d6d0c8, #8e877f);
+}
+.ttArmHead {
+  position: absolute; left: -6px; top: 214px;
+  width: 26px; height: 36px; border-radius: 4px;
+  background: var(--tt-surface-2);
+  border: 1px solid #4a443d;
+  box-sizing: border-box;
+}
+
+/* ---------- Info + controls ---------- */
+.ttInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ttTopRow { display: flex; gap: 10px; align-items: center; }
+.ttSpacer { flex: 1; }
+.ttSquare {
+  width: 56px; height: 56px;
+  border-radius: 18px;
+  background: var(--tt-surface);
+  color: var(--tt-text);
+  box-sizing: border-box;
+  border: 2px solid transparent !important;
+}
+.ttSquare.is-on {
+  background: #3a2a1a;
+  color: var(--tt-accent);
+  border-color: var(--tt-accent) !important;
+}
+
+.ttText { display: flex; flex-direction: column; gap: 6px; animation: ttFade 400ms ease both; }
+@keyframes ttFade { from { opacity: 0; transform: translateY(6px); } }
+.ttTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ttArtist {
+  margin: 0;
+  font-size: 18px;
+  color: var(--tt-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ttProgress { display: flex; flex-direction: column; gap: 8px; }
+.ttTrack { position: relative; height: 10px; border-radius: 5px; background: #2e2a26; }
+.ttFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--tt-accent); }
+.ttThumb {
+  position: absolute; top: 50%;
+  width: 22px; height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--tt-text);
+}
+.ttTimes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  color: var(--tt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ttControls { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ttRound {
+  width: 68px; height: 68px;
+  border-radius: 50%;
+  background: var(--tt-surface);
+  color: var(--tt-text);
+}
+.ttPlay {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  background: var(--tt-accent);
+  color: #1a0f06;
+  box-shadow: 0 10px 26px rgba(240, 160, 75, 0.28);
+}
+
+/* ---------- Volume column ---------- */
+.ttVolume {
+  flex: 0 0 84px;
+  box-sizing: border-box;
+  padding: 14px 10px;
+  background: #1b1816;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.ttVolBtn {
+  width: 64px; height: 64px;
+  border-radius: 20px;
+  background: var(--tt-surface-2);
+  color: var(--tt-text);
+  flex-shrink: 0;
+}
+.ttVolBar {
+  flex: 1;
+  width: 16px;
+  border-radius: 8px;
+  background: #2e2a26;
+  position: relative;
+  overflow: hidden;
+}
+.ttVolFill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  border-radius: 8px;
+  background: var(--tt-accent);
+  transition: height 250ms ease;
+}
+.ttVolText { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ttVolume.is-disabled .ttVolFill { background: #5a524a; }
