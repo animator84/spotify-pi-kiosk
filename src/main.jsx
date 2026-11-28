@@ -30,6 +30,7 @@ import {
 } from "./virtualKeyboard.jsx";
 import { readDemoMode } from "./demoMode.js";
 import { Turntable } from "./turntable.jsx";
+import { SearchScreen } from "./searchScreen.jsx";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -464,7 +465,7 @@ function App() {
       ) : null}
 
       {searchOpen ? (
-        <SearchOverlay
+        <SearchScreen
           query={query}
           setQuery={setQuery}
           onSubmit={runSearch}

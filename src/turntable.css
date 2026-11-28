@@ -21,7 +21,7 @@
 }
 
 .tt button {
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
   border: none;
   -webkit-tap-highlight-color: transparent;
