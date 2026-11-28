@@ -211,7 +211,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
 }
 .ttVolBtn {
   width: 64px; height: 64px;
@@ -222,18 +222,43 @@
 }
 .ttVolBar {
   flex: 1;
-  width: 16px;
-  border-radius: 8px;
-  background: #2e2a26;
+  align-self: stretch;
   position: relative;
+  margin: 14px 0;           /* room for the thumb at 0% and 100% */
+  touch-action: none;
+  cursor: pointer;
+}
+.ttVolTrack {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  margin-left: -9px;
+  border-radius: 9px;
+  background: #2e2a26;
   overflow: hidden;
 }
 .ttVolFill {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  border-radius: 8px;
   background: var(--tt-accent);
   transition: height 250ms ease;
 }
+.ttVolThumb {
+  position: absolute;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 -20px -20px;
+  border-radius: 50%;
+  background: var(--tt-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: bottom 250ms ease, transform 120ms ease;
+  pointer-events: none;
+}
+.ttVolBar.is-dragging .ttVolFill,
+.ttVolBar.is-dragging .ttVolThumb { transition: none; }
+.ttVolBar.is-dragging .ttVolThumb { transform: scale(1.12); }
 .ttVolText { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ttVolume.is-disabled .ttVolFill { background: #5a524a; }

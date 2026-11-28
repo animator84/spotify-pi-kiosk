@@ -48,6 +48,45 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
 
   useEffect(() => () => clearTimeout(sendTimer.current), []);
 
+  const sendVolumeNow = (value) => {
+    clearTimeout(sendTimer.current);
+    pending.current = false;
+    onCommand("/api/player/volume", { percent: value });
+  };
+
+  // Drag (or tap) anywhere on the bar. The level follows the finger and is
+  // sent to the speaker once, when the finger lifts.
+  const barRef = useRef(null);
+  const dragging = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const levelFromPointer = (event) => {
+    const rect = barRef.current.getBoundingClientRect();
+    const ratio = (rect.bottom - event.clientY) / rect.height;
+    return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+  };
+  const onBarDown = (event) => {
+    if (!supportsVolume) return;
+    event.preventDefault();
+    dragging.current = true;
+    setIsDragging(true);
+    pending.current = true;
+    clearTimeout(sendTimer.current);
+    try { barRef.current.setPointerCapture(event.pointerId); } catch (_error) {}
+    setVolume(levelFromPointer(event));
+  };
+  const onBarMove = (event) => {
+    if (!dragging.current) return;
+    setVolume(levelFromPointer(event));
+  };
+  const onBarUp = (event) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    setIsDragging(false);
+    const value = levelFromPointer(event);
+    setVolume(value);
+    sendVolumeNow(value);
+  };
+
   const nudgeVolume = (delta) => {
     setVolume((current) => {
       const next = Math.max(0, Math.min(100, current + delta));
@@ -137,8 +176,24 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
         <button className="ttVolBtn" onClick={() => nudgeVolume(VOLUME_STEP)} disabled={!supportsVolume} aria-label="Volume up">
           <Plus size={28} strokeWidth={2.6} />
         </button>
-        <div className="ttVolBar" role="img" aria-label={`Volume ${volume} percent`}>
-          <div className="ttVolFill" style={{ height: `${volume}%` }} />
+        <div
+          ref={barRef}
+          className={`ttVolBar ${isDragging ? "is-dragging" : ""}`}
+          role="slider"
+          aria-label="Volume"
+          aria-orientation="vertical"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={volume}
+          onPointerDown={onBarDown}
+          onPointerMove={onBarMove}
+          onPointerUp={onBarUp}
+          onPointerCancel={onBarUp}
+        >
+          <div className="ttVolTrack">
+            <div className="ttVolFill" style={{ height: `${volume}%` }} />
+          </div>
+          <div className="ttVolThumb" style={{ bottom: `${volume}%` }} />
         </div>
         <div className="ttVolText">{volume}%</div>
         <button className="ttVolBtn" onClick={() => nudgeVolume(-VOLUME_STEP)} disabled={!supportsVolume} aria-label="Volume down">
