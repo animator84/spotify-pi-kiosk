@@ -1,0 +1,147 @@
+/* Touch pass for a 5" 800x480 screen: bigger targets and text everywhere
+   outside the turntable and search screens. Loaded after styles.css. */
+
+:root { --touch-accent: #f0a04b; }
+
+/* ---------- Side rail ---------- */
+.sideRail { width: 84px; padding: 14px 0; gap: 12px; }
+.railButton {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+}
+.railButton.primary { color: #fff; }
+.railButton.active { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
+.nowRailButton { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
+.railButton:active { transform: scale(0.93); }
+
+/* ---------- Library / results ---------- */
+.libraryScroll { padding: 14px 0 28px 100px; }
+.section { margin: 0 0 26px; }
+.sectionHeader { height: 36px; }
+.section h2,
+.detailSectionHeader {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.6);
+}
+.rail { grid-auto-columns: 148px; gap: 16px; }
+.tile span { font-size: 16px; }
+.tile small { font-size: 14px; color: rgba(255, 255, 255, 0.55); }
+
+/* "Results for" bar that reopens the search screen */
+.resultsBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% - 16px);
+  height: 64px;
+  box-sizing: border-box;
+  margin: 0 0 18px;
+  padding: 0 10px 0 18px;
+  border: 2px solid rgba(240, 160, 75, 0.6);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+.resultsQuery {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resultsEdit {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+
+/* ---------- Big song rows (search results, albums, playlists, artists) ---------- */
+.bigList,
+.trackList { display: grid; gap: 6px; margin-top: 8px; padding-right: 16px; }
+.bigRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 8px 10px 8px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+  transition: background 120ms ease, transform 120ms ease;
+}
+.bigRow:active { background: rgba(255, 255, 255, 0.12); transform: scale(0.985); }
+.bigRowArt {
+  flex: 0 0 60px;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.08);
+}
+.bigRowText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bigRowTitle,
+.bigRowSub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bigRowTitle { font-size: 20px; font-weight: 500; }
+.bigRowSub { font-size: 15px; color: rgba(255, 255, 255, 0.55); }
+.bigRowPlay {
+  flex: 0 0 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--touch-accent);
+  color: #1a0f06;
+}
+
+/* ---------- Album / playlist / artist pages ---------- */
+.detail { padding: 14px 8px 28px 100px; }
+.detailHero { grid-template-columns: 64px 150px 1fr; gap: 18px; min-height: 166px; }
+.backButton {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  touch-action: manipulation;
+}
+.backButton:active { transform: scale(0.93); }
+.detailHero img,
+.detailHero .tileArt { width: 150px; height: 150px; }
+.eyebrow { font-size: 13px; color: rgba(255, 255, 255, 0.55); }
+.detailHero h1 { font-size: 30px; max-height: 72px; }
+.detailHero p { font-size: 16px; color: rgba(255, 255, 255, 0.6); }
+.primaryAction {
+  height: 56px;
+  padding: 0 28px;
+  margin-top: 14px;
+  border-radius: 28px;
+  background: var(--touch-accent);
+  color: #1a0f06;
+  font-size: 20px;
+  gap: 10px;
+  touch-action: manipulation;
+}
+
+/* Error messages: clear of the wider rail and easy to read */
+.toast { left: 100px; font-size: 16px; }

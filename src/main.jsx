@@ -23,6 +23,7 @@ import {
   Speaker
 } from "lucide-react";
 import "./styles.css";
+import "./touch.css";
 import {
   applyVirtualKey,
   usePrefersVirtualKeyboard,
@@ -300,7 +301,11 @@ function App() {
     setLoading(true);
     setDetail(null);
     try {
-      setSearchResults(await api(`/api/search?q=${encodeURIComponent(nextQuery)}`));
+      setSearchResults(
+        isDemo
+          ? demoSearch(nextQuery)
+          : await api(`/api/search?q=${encodeURIComponent(nextQuery)}`)
+      );
       setView("library");
       setSearchOpen(false);
       clearError();
@@ -496,6 +501,8 @@ function App() {
           <PageLayer transition={pageTransition}>
             <LibraryView
               sections={sections}
+              query={query}
+              onEditSearch={openSearch}
               searchActive={Boolean(searchResults)}
               authenticated={Boolean(config?.authenticated)}
               onPlay={command}
@@ -646,7 +653,7 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
         title={searchActive ? "Home" : "Library"}
         aria-label={searchActive ? "Home" : "Library"}
       >
-        {searchActive ? <Home size={20} /> : <ListMusic size={20} />}
+        {searchActive ? <Home size={26} /> : <ListMusic size={26} />}
       </button>
       <button
         className={`railButton ${searchOpen ? "active" : ""}`}
@@ -654,11 +661,11 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
         title="Search"
         aria-label="Search"
       >
-        <Search size={18} />
+        <Search size={26} />
       </button>
       {hasPlayback ? (
         <button className="railButton nowRailButton" onClick={onNow} title="Now Playing">
-          <Disc3 size={18} />
+          <Disc3 size={26} />
         </button>
       ) : null}
     </nav>
@@ -1131,10 +1138,17 @@ function DeviceConnectHint({ deviceName, visible }) {
   );
 }
 
-function LibraryView({ sections, searchActive, authenticated, onPlay, onDetail }) {
+function LibraryView({ sections, query, onEditSearch, searchActive, authenticated, onPlay, onDetail }) {
   return (
     <section className="libraryView">
       <div className="libraryScroll">
+        {searchActive ? (
+          <button type="button" className="resultsBar" onClick={onEditSearch}>
+            <Search size={24} strokeWidth={2.2} aria-hidden="true" />
+            <span className="resultsQuery">{query}</span>
+            <span className="resultsEdit">Edit</span>
+          </button>
+        ) : null}
         {!authenticated ? <EmptyLibrary /> : null}
         {authenticated && !sections.length ? (
           <EmptyState searchActive={searchActive} />
@@ -1178,6 +1192,22 @@ function EmptyState({ searchActive }) {
 }
 
 function MediaSection({ section, onPlay, onDetail }) {
+  if (section.layout === "list") {
+    return (
+      <div className="section">
+        <div className="sectionHeader"><h2>{section.title}</h2></div>
+        <div className="bigList">
+          {section.items.map((item, index) => (
+            <BigTrackRow
+              key={`${section.title}-${item.id || item.uri || index}`}
+              track={item.track || item}
+              onPlay={onPlay}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
   const isWide = section.layout === "wide";
   return (
     <div className={`section ${isWide ? "wideSection" : ""}`}>
@@ -1231,7 +1261,7 @@ function CollectionDetail({ detail, onPlay, onBack }) {
     <section className="detail">
       <div className="detailHero">
         <button className="backButton" onClick={onBack} title="Back">
-          <ChevronLeft size={20} />
+          <ChevronLeft size={30} strokeWidth={2.4} />
         </button>
         {image
           ? <img src={image.url} alt="" draggable={false} />
@@ -1245,20 +1275,17 @@ function CollectionDetail({ detail, onPlay, onBack }) {
             className="primaryAction"
             onClick={() => onPlay("/api/player/play", { contextUri: uri }, "PUT")}
           >
-            <Play size={14} /> Play
+            <Play size={22} fill="currentColor" /> Play
           </button>
         </div>
       </div>
       <div className="trackList">
         {tracks.slice(0, 30).map((track) => (
-          <button
+          <BigTrackRow
             key={track.id || track.uri}
-            className="trackRow"
-            onClick={() => onPlay("/api/player/play", { uri: track.uri }, "PUT")}
-          >
-            <span>{track.name}</span>
-            <small>{artists(track)}</small>
-          </button>
+            track={detail.kind === "albums" ? { ...track, album: data } : track}
+            onPlay={onPlay}
+          />
         ))}
       </div>
     </section>
@@ -1275,7 +1302,7 @@ function ArtistDetail({ data, onPlay, onBack, onDetail }) {
     <section className="detail">
       <div className="detailHero">
         <button className="backButton" onClick={onBack} title="Back">
-          <ChevronLeft size={20} />
+          <ChevronLeft size={30} strokeWidth={2.4} />
         </button>
         {image
           ? <img src={image.url} alt="" draggable={false} />
@@ -1290,7 +1317,7 @@ function ArtistDetail({ data, onPlay, onBack, onDetail }) {
               className="primaryAction"
               onClick={() => onPlay("/api/player/play", { contextUri: data.uri }, "PUT")}
             >
-              <Play size={14} /> Play artist
+              <Play size={22} fill="currentColor" /> Play artist
             </button>
           ) : null}
         </div>
@@ -1317,20 +1344,44 @@ function ArtistDetail({ data, onPlay, onBack, onDetail }) {
           <h2 className="detailSectionHeader">Popular</h2>
           <div className="trackList">
             {topTracks.map((track) => (
-              <button
+              <BigTrackRow
                 key={track.id || track.uri}
-                className="trackRow"
-                onClick={() => onPlay("/api/player/play", { uri: track.uri }, "PUT")}
-              >
-                <span>{track.name}</span>
-                <small>{track.album?.name || artists(track)}</small>
-              </button>
+                track={track}
+                subtitle={track.album?.name || artists(track)}
+                onPlay={onPlay}
+              />
             ))}
           </div>
         </div>
       ) : null}
     </section>
   );
+}
+
+function BigTrackRow({ track, subtitle, onPlay }) {
+  const image = smallestUsableImage(track.album?.images || track.images || []);
+  return (
+    <button
+      type="button"
+      className="bigRow"
+      onClick={() => onPlay("/api/player/play", { uri: track.uri }, "PUT")}
+    >
+      {image
+        ? <img className="bigRowArt" src={image.url} alt="" draggable={false} />
+        : <div className="bigRowArt" />
+      }
+      <span className="bigRowText">
+        <span className="bigRowTitle">{track.name}</span>
+        <span className="bigRowSub">{subtitle || artists(track)}</span>
+      </span>
+      <span className="bigRowPlay" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
+    </button>
+  );
+}
+
+function smallestUsableImage(images) {
+  const list = [...(images || [])].sort((a, b) => (a.width || 0) - (b.width || 0));
+  return list.find((img) => (img.width || 0) >= 64) || list[list.length - 1] || null;
 }
 
 function MediaTile({ item, compact, onPlay, onDetail }) {
@@ -1365,7 +1416,7 @@ function MediaTile({ item, compact, onPlay, onDetail }) {
 function buildSections(home, searchResults) {
   const sections = [];
   if (searchResults) {
-    addSection(sections, "Tracks", searchResults.tracks?.items);
+    addSection(sections, "Songs", searchResults.tracks?.items, { layout: "list" });
     addSection(sections, "Albums", searchResults.albums?.items);
     addSection(sections, "Artists", searchResults.artists?.items);
     addSection(sections, "Playlists", searchResults.playlists?.items?.filter(Boolean));
@@ -1846,6 +1897,20 @@ function demoPlayer() {
         images: [demoImage("Frank Sinatra", artistColors)]
       }]
     }
+  };
+}
+
+function demoSearch(query) {
+  const home = demoHome();
+  const q = query.toLowerCase();
+  const tracks = [...home.recent.items.map((row) => row.track), ...home.topTracks.items];
+  const match = (text) => String(text || "").toLowerCase().includes(q);
+  const hit = tracks.filter((t) => match(t.name) || t.artists?.some((a) => match(a.name)));
+  return {
+    tracks: { items: hit.length ? hit : tracks },
+    albums: { items: tracks.map((t) => t.album).filter(Boolean).slice(0, 4) },
+    artists: { items: home.topArtists.items },
+    playlists: { items: home.playlists.items }
   };
 }
 
