@@ -145,3 +145,20 @@
 
 /* Error messages: clear of the wider rail and easy to read */
 .toast { left: 100px; font-size: 16px; }
+
+/* ---------- Screen dimming ---------- */
+.app { transition: opacity 250ms ease; }
+.app.is-dimmed { opacity: 0.4; transition: opacity 2s ease; }
+.wakeShield {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wakeShield.is-black { background: #000; animation: wakeFadeToBlack 2s ease both; }
+@keyframes wakeFadeToBlack { from { opacity: 0; } to { opacity: 1; } }

@@ -40,8 +40,10 @@ const BROWSE_TIMEOUT_MS = 30000;
 const NOW_FOCUS_TIMEOUT_MS = 15000;
 const DEVICE_HINT_INITIAL_MS = 10000;
 const DEVICE_HINT_VISIBLE_MS = 14000;
-const DIM_TIMEOUT_MS = 120000;
-const BLACK_TIMEOUT_MS = 600000;
+// Playing: dim after 1 min idle. Paused/stopped: go black after 1 min idle.
+const DIM_TIMEOUT_MS = 60000;
+const BLACK_TIMEOUT_MS = 60000;
+const WAKE_SHIELD_MS = 450;
 const INTERACT_MOVE_THROTTLE_MS = 400;
 
 function App() {
@@ -77,9 +79,13 @@ function App() {
   const hasPlayback = Boolean(item);
   const progress = useProgress(player, now);
   const idleFor = Date.now() - lastInteraction;
-  const inactiveAudio = !isPlaying;
-  const blackedOut = inactiveAudio && idleFor > BLACK_TIMEOUT_MS;
-  const dimmed = inactiveAudio && idleFor > DIM_TIMEOUT_MS;
+  const blackedOut = !isPlaying && idleFor > BLACK_TIMEOUT_MS;
+  const dimmed = isPlaying && idleFor > DIM_TIMEOUT_MS;
+  // While dimmed or black, the first touch only wakes the screen. The shield
+  // stays up briefly after waking so that touch can't press what's underneath.
+  const [wakeHold, setWakeHold] = useState(false);
+  const wakeTimerRef = useRef(null);
+  const showWakeShield = dimmed || blackedOut || wakeHold;
 
   const cancelScheduledRefreshes = useCallback(() => {
     refreshTimersRef.current.forEach((timer) => clearTimeout(timer));
@@ -438,9 +444,14 @@ function App() {
   const deviceName = config?.deviceName || player?.device?.name || "Spotify";
   const pageTransition = usePageTransition(view);
 
-  if (blackedOut) {
-    return <button className="blackout" aria-label="Wake display" onClick={interact} />;
-  }
+  const wake = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setWakeHold(true);
+    clearTimeout(wakeTimerRef.current);
+    wakeTimerRef.current = setTimeout(() => setWakeHold(false), WAKE_SHIELD_MS);
+    interact();
+  };
 
   return (
     <main
@@ -522,6 +533,16 @@ function App() {
           </PageLayer>
         ) : null}
       </div>
+
+      {showWakeShield ? (
+        <button
+          type="button"
+          className={`wakeShield ${blackedOut ? "is-black" : ""}`}
+          aria-label="Wake display"
+          onPointerDown={wake}
+          onClick={(event) => event.preventDefault()}
+        />
+      ) : null}
     </main>
   );
 }
