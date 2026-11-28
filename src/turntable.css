@@ -53,15 +53,27 @@
 }
 .tt.has-art .ttShade {
   background: linear-gradient(90deg,
-    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 42%,
-    rgba(10, 8, 6, 0.88) 58%, rgba(10, 8, 6, 0.94) 100%);
+    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 35%,
+    rgba(10, 8, 6, 0.88) 49%, rgba(10, 8, 6, 0.94) 100%);
 }
 .ttDeck, .ttInfo, .ttVolume { position: relative; z-index: 1; }
 
 /* ---------- Record deck ---------- */
 .ttDeck {
-  flex: 0 0 52.5%;
+  flex: 0 0 344px;
   height: 100%;
+  overflow: visible;
+}
+/* The record is laid out at 420x480 and scaled down to fit the 344px deck,
+   leaving room for the larger controls. */
+.ttDeckInner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 480px;
+  transform: scale(0.819);
+  transform-origin: 0 50%;
 }
 .ttDiscShadow,
 .ttDisc,
@@ -160,11 +172,11 @@
   flex-direction: column;
   justify-content: space-between;
 }
-.ttTopRow { display: flex; gap: 10px; align-items: center; }
+.ttTopRow { display: flex; gap: 12px; align-items: center; }
 .ttSpacer { flex: 1; }
 .ttSquare {
-  width: 56px; height: 56px;
-  border-radius: 18px;
+  width: 80px; height: 80px;
+  border-radius: 22px;
   background: var(--tt-surface);
   color: var(--tt-text);
   box-sizing: border-box;
@@ -223,15 +235,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ttControls { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ttControls { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .ttRound {
-  width: 68px; height: 68px;
+  width: 88px; height: 88px;
   border-radius: 50%;
   background: var(--tt-surface);
   color: var(--tt-text);
 }
 .ttPlay {
-  width: 96px; height: 96px;
+  width: 124px; height: 124px;
   border-radius: 50%;
   background: var(--tt-accent);
   color: var(--tt-on-accent);

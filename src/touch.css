@@ -4,21 +4,25 @@
 :root { --touch-accent: #f0a04b; }
 
 /* ---------- Side rail ---------- */
-.sideRail { width: 84px; padding: 14px 0; gap: 12px; }
+.sideRail { width: 112px; padding: 12px 0; gap: 12px; background: rgba(0, 0, 0, 0.25); }
 .railButton {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: 92px;
+  height: 92px;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 24px;
   background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
 }
+.railLabel { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
 .railButton.primary { color: #fff; }
 .railButton.active { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
 .nowRailButton { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
+.railButton:hover { background: rgba(255, 255, 255, 0.12); }
 .railButton:active { transform: scale(0.93); }
 
 /* ---------- Library / results ---------- */
-.libraryScroll { padding: 14px 0 28px 100px; }
+.libraryScroll { padding: 14px 0 28px 128px; }
 .section { margin: 0 0 26px; }
 .sectionHeader { height: 36px; }
 .section h2,
@@ -115,7 +119,7 @@
 }
 
 /* ---------- Album / playlist / artist pages ---------- */
-.detail { padding: 14px 8px 28px 100px; }
+.detail { padding: 14px 8px 28px 128px; }
 .detailHero { grid-template-columns: 64px 150px 1fr; gap: 18px; min-height: 166px; }
 .backButton {
   width: 64px;
@@ -144,7 +148,7 @@
 }
 
 /* Error messages: clear of the wider rail and easy to read */
-.toast { left: 100px; font-size: 16px; }
+.toast { left: 128px; font-size: 16px; }
 
 /* ---------- Screen dimming ---------- */
 .app { transition: opacity 250ms ease; }

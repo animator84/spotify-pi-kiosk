@@ -126,6 +126,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
       ) : null}
       <div className="ttShade" aria-hidden="true" />
       <div className="ttDeck">
+        <div className="ttDeckInner">
         <div className="ttDiscShadow" />
         <div className="ttDisc">
           <div className="ttGrooves" />
@@ -140,15 +141,16 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
           <div className="ttArmRod" />
           <div className="ttArmHead" />
         </div>
+        </div>
       </div>
 
       <div className="ttInfo">
         <div className="ttTopRow">
           <button className="ttSquare" onClick={onSearch} aria-label="Search">
-            <Search size={24} strokeWidth={2.2} />
+            <Search size={34} strokeWidth={2.2} />
           </button>
           <button className="ttSquare" onClick={onLibrary} aria-label="Library">
-            <ListMusic size={24} strokeWidth={2.2} />
+            <ListMusic size={34} strokeWidth={2.2} />
           </button>
           <div className="ttSpacer" />
           <button
@@ -157,7 +159,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
             aria-label="Shuffle"
             aria-pressed={shuffleOn}
           >
-            <Shuffle size={24} strokeWidth={2.2} />
+            <Shuffle size={34} strokeWidth={2.2} />
           </button>
         </div>
 
@@ -179,13 +181,13 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
 
         <div className="ttControls">
           <button className="ttRound" onClick={() => onCommand("/api/player/previous")} aria-label="Previous song">
-            <SkipBack size={30} fill="currentColor" />
+            <SkipBack size={40} fill="currentColor" />
           </button>
           <button className="ttPlay" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
-            {isPlaying ? <Pause size={40} fill="currentColor" /> : <Play size={40} fill="currentColor" />}
+            {isPlaying ? <Pause size={52} fill="currentColor" /> : <Play size={52} fill="currentColor" />}
           </button>
           <button className="ttRound" onClick={() => onCommand("/api/player/next")} aria-label="Next song">
-            <SkipForward size={30} fill="currentColor" />
+            <SkipForward size={40} fill="currentColor" />
           </button>
         </div>
       </div>

@@ -696,22 +696,23 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
       <button
         className={`railButton primary ${searchActive ? "active" : ""}`}
         onClick={onHome}
-        title={searchActive ? "Home" : "Library"}
         aria-label={searchActive ? "Home" : "Library"}
       >
-        {searchActive ? <Home size={26} /> : <ListMusic size={26} />}
+        {searchActive ? <Home size={34} /> : <ListMusic size={34} />}
+        <span className="railLabel">{searchActive ? "Home" : "Library"}</span>
       </button>
       <button
         className={`railButton ${searchOpen ? "active" : ""}`}
         onClick={onSearch}
-        title="Search"
         aria-label="Search"
       >
-        <Search size={26} />
+        <Search size={34} />
+        <span className="railLabel">Search</span>
       </button>
       {hasPlayback ? (
-        <button className="railButton nowRailButton" onClick={onNow} title="Now Playing">
-          <Disc3 size={26} />
+        <button className="railButton nowRailButton" onClick={onNow} aria-label="Now playing">
+          <Disc3 size={34} />
+          <span className="railLabel">Playing</span>
         </button>
       ) : null}
     </nav>
