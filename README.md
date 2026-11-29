@@ -79,7 +79,7 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 
 Built and tested with:
 - Raspberry Pi 3B+ (1 GB) running Raspberry Pi OS (64-bit, desktop)
-- 5" 1024×600 HDMI capacitive touchscreen. Touch goes over USB, so use a **data** cable, not a charge-only one.
+- [5" 1024×600 HDMI capacitive touchscreen](https://www.aliexpress.com/item/1005009576539145.html) ("5inch LCD Display-D"). Touch goes over USB, so use a **data** cable, not a charge-only one.
 - A Spotify Connect speaker on the same Wi-Fi (a Lenco PlayLink 6)
 - Spotify Premium
 - Optional: the 3D-printed [vintage-TV case](#case)
