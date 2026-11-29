@@ -97,6 +97,12 @@ sudo apt install -y fonts-wqy-microhei
 ~/spotify-pi-kiosk/update.sh
 ```
 
+### Case
+
+A 3D-printable vintage-TV case is in [`case/`](case/).
+
+![Vintage-TV case](case/images/front.png)
+
 ### Lean boot (optional)
 
 ```sh
