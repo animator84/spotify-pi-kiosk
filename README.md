@@ -1,22 +1,34 @@
 # Spotify Turntable Kiosk
 
-A touch-first Spotify remote for a small Raspberry Pi touchscreen. It shows a spinning record for whatever is playing and controls a Spotify Connect speaker over Wi-Fi; the Pi itself plays no audio.
+A touch-first Spotify remote for a small Raspberry Pi touchscreen. It shows a spinning record for whatever is playing and controls your Spotify Connect speaker over Wi-Fi (or your computer, or a phone: the controls follow the music). The Pi itself plays no audio.
 
-This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOriginalIGN/spotify-pi-kiosk), redesigned for a **5" touchscreen** and updated for Spotify's 2026 Web API changes. See [What's different in this fork](#whats-different-in-this-fork).
+This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOriginalIGN/spotify-pi-kiosk), redesigned for a **5" touchscreen**, with family profiles, Chinese pinyin search, a device picker and a 3D-printable case, and updated for Spotify's 2026 Web API changes. See [What's different in this fork](#whats-different-in-this-fork).
 
-![Now playing: spinning record with the album as the label, the cover across the background, big controls and a volume bar](images/turntable.png)
+![Now playing: spinning record with the album as the label, the cover across the background, big controls, a draggable progress bar and a volume bar](images/turntable.png)
+
+**Play on any device.** The controls follow whatever is playing. The device name turns amber when it isn't your speaker; tap it to move the music.
+
+<p align="center">
+  <img src="images/turntable-computer.png" width="49%" alt="Now playing on a computer: the device button and name turn amber" />
+  <img src="images/device-picker.png" width="49%" alt="Play on screen listing a speaker, a computer and a phone, with the one playing now outlined" />
+</p>
+
+**Search with big keys, pinyin and autocomplete.**
 
 <p align="center">
   <img src="images/search-pinyin.png" width="49%" alt="Full-screen search keyboard typing pinyin with Chinese suggestions" />
   <img src="images/search-autocomplete.png" width="49%" alt="Search keyboard with autocomplete suggestions" />
 </p>
+
+**Your library, with every song in a playlist as a big row.**
+
 <p align="center">
-  <img src="images/library.png" width="49%" alt="Library with large labelled side buttons" />
+  <img src="images/library.png" width="49%" alt="Library with the listener's avatar at the top of the side rail and large labelled buttons" />
   <img src="images/playlist.png" width="49%" alt="Playlist page listing every song as a large row" />
 </p>
-<p align="center">
-  <img src="images/device-picker.png" width="49%" alt="Play on screen listing a speaker, a computer and a phone, with the one playing now outlined" />
-</p>
+
+**Family profiles: everyone uses their own Spotify account.**
+
 <p align="center">
   <img src="images/profiles.png" width="49%" alt="Who's listening? screen with a profile per family member, an Add button and Shut down" />
   <img src="images/profile-switched.png" width="49%" alt="Library after switching profile, with a Now listening as toast" />
@@ -49,7 +61,7 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 - The screen dims by 70% after a minute idle while playing, and goes black after a minute when paused. The first tap only wakes it, so it never presses a button by accident.
 - **Family profiles.** Up to five Spotify accounts on one player; tap the avatar at the top of the side rail to switch who's listening. See [Family profiles](#family-profiles).
 - Shut down button on the "Who's listening?" screen, with a confirmation and a "safe to unplug" message.
-- Demo mode covers all the new screens, so you can work on the UI without Spotify (`?demo`, `?demo=now`).
+- Demo mode covers all the new screens, so you can work on the UI without Spotify (`?demo`, `?demo=now`, `?demo=now&on=computer`).
 
 **Spotify 2026 API changes handled**
 - Search requests at most 10 results (the new cap).
@@ -68,10 +80,11 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 Built and tested with:
 - Raspberry Pi 3B+ (1 GB) running Raspberry Pi OS (64-bit, desktop)
 - 5" 1024×600 HDMI capacitive touchscreen. Touch goes over USB, so use a **data** cable, not a charge-only one.
-
-The UI is laid out at 800×480 CSS pixels. On a 1024×600 screen, Chromium is started with `--force-device-scale-factor=1.25` so everything keeps its proportions and stays sharp. `update.sh` sets this; for an 800×480 screen run `KIOSK_SCALE=1 ~/spotify-pi-kiosk/update.sh` once.
 - A Spotify Connect speaker on the same Wi-Fi (a Lenco PlayLink 6)
 - Spotify Premium
+- Optional: the 3D-printed [vintage-TV case](#case)
+
+The UI is laid out at 800×480 CSS pixels. On a 1024×600 screen, Chromium is started with `--force-device-scale-factor=1.25` so everything keeps its proportions and stays sharp. `update.sh` sets this; for an 800×480 screen run `KIOSK_SCALE=1 ~/spotify-pi-kiosk/update.sh` once.
 
 ## Install on a Raspberry Pi
 
