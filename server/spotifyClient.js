@@ -43,6 +43,7 @@ export class SpotifyClient {
     this.contextLabelCache = new Map();
     this.artistImageCache = new Map();
     this.trackSavedCache = new Map();
+    this.rateLimitedUntil = 0;
   }
 
   get configured() {
@@ -124,6 +125,14 @@ export class SpotifyClient {
   }
 
   async request(path, options = {}, retry = true) {
+    // While Spotify has asked us to back off, don't send anything: every
+    // extra request during the wait can extend it.
+    const waitMs = this.rateLimitedUntil - Date.now();
+    if (waitMs > 0) {
+      throw new SpotifyError("Spotify rate limit", { status: 429 }, {
+        error: { message: `too many requests, retrying in ${Math.ceil(waitMs / 1000)}s` }
+      });
+    }
     const token = await this.accessToken();
     const headers = {
       Authorization: `Bearer ${token}`,
@@ -137,6 +146,12 @@ export class SpotifyClient {
     if (response.status === 401 && retry) {
       await this.refresh();
       return this.request(path, options, false);
+    }
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers?.get?.("retry-after"));
+      const seconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 30;
+      this.rateLimitedUntil = Date.now() + Math.min(seconds, 3600) * 1000;
+      console.warn(`Spotify rate limit on ${path.split("?")[0]}; pausing for ${seconds}s`);
     }
     if (response.status === 204) return null;
     const json = await readJson(response);
@@ -162,8 +177,9 @@ export class SpotifyClient {
       }
     }
     const labeled = await this.withContextLabel(state);
-    const withArt = await this.withArtistImages(labeled);
-    return this.withTrackSaved(withArt);
+    // (The "liked" check was dropped: Spotify removed /me/tracks/contains for
+    // development-mode apps, and every poll was spending a request on it.)
+    return this.withArtistImages(labeled);
   }
 
   async requestPlayerState(deviceId) {
@@ -256,6 +272,7 @@ export class SpotifyClient {
       } catch (_error) {
         images = null;
       }
+      if (!images?.length) this.artistImageCache.set(artistId, []);
     }
 
     if (!images?.length) return state;
@@ -286,7 +303,9 @@ export class SpotifyClient {
       const kind = normalizeContextType(resource?.kind || context.type);
       try {
         if (kind === "playlist" && resource?.id) {
-          name = (await this.playlist(resource.id))?.name;
+          name = (await this.request(
+            `/playlists/${encodeURIComponent(resource.id)}?fields=name`
+          ))?.name;
         } else if (kind === "album" && resource?.id) {
           name = (await this.album(resource.id))?.name;
         } else if (kind === "artist" && resource?.id) {
@@ -297,7 +316,12 @@ export class SpotifyClient {
       }
     }
 
-    if (!name) return null;
+    if (!name) {
+      // Remember the miss too, so a context we can't name isn't looked up on
+      // every poll.
+      this.contextLabelCache.set(uri, null);
+      return null;
+    }
     const label = { type, name };
     this.contextLabelCache.set(uri, label);
     return label;
