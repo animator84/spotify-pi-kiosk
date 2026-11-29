@@ -32,10 +32,10 @@ wall      = 3.0;     // bezel plate thickness / outer wall
 body_wall = 2.5;
 gap_left  = 10;      // inside, left of glass
 gap_bot   = 6;       // inside, below glass
-gap_top   = 38;      // inside, above glass: HDMI cables bend here
-gap_right = 44;      // inside, right of glass: USB cable loop + "control panel"
-W = wall + gap_left + glass_w + gap_right + wall;   // 181.1
-H = wall + gap_bot + glass_h + gap_top + wall;      // 125.65
+gap_top   = 23;      // inside, above glass: HDMI and power plugs (about 20 mm past the glass)
+gap_right = 24;      // inside, right of glass: USB cable + "control panel"
+W = wall + gap_left + glass_w + gap_right + wall;   // 161.1
+H = wall + gap_bot + glass_h + gap_top + wall;      // 110.65
 R = 16;              // big rounded TV corners
 D = 52;              // total depth of the body (front plate back face is at Z=-3)
 taper_from = 34;     // depth where the back starts to taper like a CRT
@@ -64,8 +64,8 @@ board_back_z = -(wall + module_t);
 
 // control panel on the right
 panel_cx = (gx1 + W) / 2 + 1;
-knob_big_y = 92;   knob_big_d = 28;
-knob_small_y = 60; knob_small_d = 22;
+knob_big_y = 78;   knob_big_d = 20;
+knob_small_y = 53; knob_small_d = 16;
 
 // bezel <-> body screws (M3, through top and bottom walls into lip blocks)
 lip_depth = 9;
@@ -102,12 +102,11 @@ module bezel() {
       // clamp bosses
       for (p = boss_pts) translate([p[0], p[1], board_back_z + 0.3])
         cylinder(d = boss_d, h = -(board_back_z + 0.3) - wall + 0.01);
-      // glass corner stops (top corners + sides); bottom stop sized for the taller value
+      // glass locating stops (top corners + sides only, 2.5 mm tall: nothing under the glass)
       for (sx = [0, 1]) {
         x = sx ? gx1 + 0.35 : gx0 - 0.35 - 1.2;
-        translate([x, gy1 - 14, -wall - 4]) cube([1.2, 12, 4]);
-        translate([sx ? gx1 - 10 : gx0 + 2, gy1 + 0.35, -wall - 4]) cube([8, 1.2, 4]);
-        translate([sx ? gx1 - 10 : gx0 + 2, gy1 - glass_h_max - 0.35 - 1.2, -wall - 4]) cube([8, 1.2, 4]);
+        translate([x, gy1 - 14, -wall - 2.5]) cube([1.2, 12, 2.5]);
+        translate([sx ? gx1 - 10 : gx0 + 2, gy1 + 0.35, -wall - 2.5]) cube([8, 1.2, 2.5]);
       }
     }
     // engraved double frame around the picture tube (recessed so the face prints flat)
@@ -117,7 +116,7 @@ module bezel() {
         translate([win_x0 - o, win_y0 - o]) rrect(win_x1 - win_x0 + 2*o, win_y1 - win_y0 + 2*o, win_r + o);
       }
     // engraved divider between the screen and the control panel
-    translate([gx1 + 6, 12, -0.8]) cube([1.2, H - 24, 1]);
+    translate([gx1 + 3, 12, -0.8]) cube([1.2, H - 24, 1]);
     // window with a CRT-style bevel
     hull() {
       translate([win_x0, win_y0, -wall - 0.1]) linear_extrude(0.1) rrect(win_x1 - win_x0, win_y1 - win_y0, win_r);
@@ -135,8 +134,8 @@ module bezel() {
     translate([panel_cx, knob_big_y, -2]) cylinder(d = 6.3, h = 5);
     translate([panel_cx, knob_small_y, -2]) cylinder(d = 6.3, h = 5);
     // speaker grille
-    for (i = [0:5]) translate([panel_cx - 15, 14 + i * 5, -wall - 1])
-      linear_extrude(wall + 3) rrect(30, 2.4, 1.19);
+    for (i = [0:5]) translate([panel_cx - 9, 14 + i * 5, -wall - 1])
+      linear_extrude(wall + 3) rrect(18, 2.4, 1.19);
   }
 }
 
@@ -187,7 +186,7 @@ module body() {
     translate([top_hole[0], top_y - 20, top_hole[3]])
       cube([top_hole[1] - top_hole[0], 40, top_hole[2] - top_hole[3]]);
     // top vents to the right of the opening
-    for (i = [0:5]) translate([92 + i * 9, top_y - 20, -54]) cube([3.4, 40, 14]);
+    for (i = [0:3]) translate([90 + i * 8, top_y - 20, -54]) cube([3.4, 40, 14]);
     // back vents: vertical slots through the back slope only (nothing else is behind z = -68)
     for (i = [0:13]) translate([W/2 - 54.6 + i * 8, 26, -200]) cube([3.4, 58, 132]);
     // rubber-foot recesses (optional 10 mm stick-on feet)

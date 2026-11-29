@@ -13,12 +13,14 @@ profile that tilts the screen back 15°, no legs.
   <img src="images/exploded.png" width="24%" alt="Exploded" />
 </p>
 
-Outside size: about 181 mm wide, 126 mm tall and 127 mm deep at the base.
+Outside size: about 161 mm wide, 111 mm tall and 127 mm deep at the base.
 
-Inside there is about **38 mm above the screen** for the HDMI cables to bend,
-and **44 mm to the right** for the USB cable loop. The power cable goes in
-through a **58 × 26 mm opening in the top**, right above the Pi's power and
-HDMI sockets. It's big enough to pass the plug through and to unplug it again.
+Inside there is **23 mm above the screen** for the right-angle HDMI plug and the
+power plug (both stick out about 20 mm past the glass), and **24 mm to the right**.
+The power cable goes in through a **58 × 26 mm opening in the top**, right above
+the Pi's power and HDMI sockets. It's big enough to pass the plug through and to
+unplug it again. Use a short USB cable between the Pi and the screen's touch
+port; there's no room for a long coil.
 
 ## Parts (`stl/`)
 
@@ -45,7 +47,8 @@ there, turn on tree supports.
 
 1. Take the plastic legs off the screen and peel off any protective film tabs.
    Leave the Pi mounted on the back of the screen.
-2. Lay the bezel face down. Drop the screen in, glass first, against the small stops.
+2. Lay the bezel face down. Drop the screen in, glass first, against the small stops at the top and sides
+   (there are none along the bottom edge, so nothing sits under the glass).
 3. Screw the 4 clamps onto the posts beside the screen so their arms press on the
    corners of the screen's circuit board. Snug, not tight.
 4. Connect the HDMI cable (it loops in the space above the screen) and the USB cable
