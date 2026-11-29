@@ -53,18 +53,18 @@
 }
 .tt.has-art .ttShade {
   background: linear-gradient(90deg,
-    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 35%,
-    rgba(10, 8, 6, 0.88) 49%, rgba(10, 8, 6, 0.94) 100%);
+    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 40%,
+    rgba(10, 8, 6, 0.88) 54%, rgba(10, 8, 6, 0.94) 100%);
 }
 .ttDeck, .ttInfo, .ttVolume { position: relative; z-index: 1; }
 
 /* ---------- Record deck ---------- */
 .ttDeck {
-  flex: 0 0 344px;
+  flex: 0 0 388px;
   height: 100%;
   overflow: visible;
 }
-/* The record is laid out at 420x480 and scaled down to fit the 344px deck,
+/* The record is laid out at 420x480 and scaled down to fit the 388px deck,
    leaving room for the larger controls. */
 .ttDeckInner {
   position: absolute;
@@ -72,7 +72,7 @@
   top: 0;
   width: 420px;
   height: 480px;
-  transform: scale(0.819);
+  transform: scale(0.924);
   transform-origin: 0 50%;
 }
 .ttDiscShadow,
@@ -167,7 +167,7 @@
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
-  padding: 24px 20px 28px;
+  padding: 24px 12px 28px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -235,9 +235,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ttControls { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ttControls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .ttRound {
-  width: 88px; height: 88px;
+  width: 84px; height: 84px;
   border-radius: 50%;
   background: var(--tt-surface);
   color: var(--tt-text);
