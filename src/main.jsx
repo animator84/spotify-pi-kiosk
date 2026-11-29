@@ -87,6 +87,12 @@ function App() {
   // While dimmed or black, the first touch only wakes the screen. The shield
   // stays up briefly after waking so that touch can't press what's underneath.
   usePressFeedback();
+  useEffect(() => {
+    // On the Pi (opened with ?kiosk=1) there is no mouse: hide the cursor.
+    if (new URLSearchParams(window.location.search).has("kiosk")) {
+      document.documentElement.classList.add("is-kiosk");
+    }
+  }, []);
   const [powerStep, setPowerStep] = useState(null); // null | "confirm" | "off"
   const shutDown = async () => {
     setPowerStep("off");

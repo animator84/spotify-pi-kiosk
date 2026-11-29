@@ -250,3 +250,6 @@ a.is-pressed {
 .powerConfirm { background: #e5484d; color: #fff; }
 .railPower { margin-top: auto; }
 .nowRailButton + .railPower { margin-top: 0; }
+
+/* No mouse on the Pi: hide the pointer (set when opened with ?kiosk=1). */
+html.is-kiosk, html.is-kiosk * { cursor: none !important; }

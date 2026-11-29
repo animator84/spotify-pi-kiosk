@@ -38,5 +38,12 @@ rm -f "$TMP_RULE"
 
 echo "==> Restarting"
 sudo systemctl restart spotify-kiosk.service
-systemctl --user restart spotify-kiosk-browser.service
+if [ -f "$HOME/.spotify-kiosk-lean" ]; then
+  # Lean mode: refresh the session script; closing Chromium makes the
+  # console log in again and reopen the player.
+  install -m 0755 "$APP_DIR/deploy/kiosk-session.sh" "$HOME/.kiosk-session.sh"
+  pkill -x chromium || true
+else
+  systemctl --user restart spotify-kiosk-browser.service
+fi
 echo "Done."
