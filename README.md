@@ -23,7 +23,7 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 **Now playing: the turntable**
 - A vinyl record spinning at 33⅓ rpm, with the album cover as its label and a tonearm that swings on and off with play/pause.
 - The cover fills the background, fading to near-black behind the controls. The accent colour and the ring around the record are taken from each cover.
-- Large controls that are always on screen: search, library and shuffle (80 px); back and next (88 px); play/pause (124 px); progress bar.
+- A big record beside a narrow control column that is always on screen: search, library and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
 
 **Search**

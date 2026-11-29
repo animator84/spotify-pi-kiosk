@@ -53,26 +53,26 @@
 }
 .tt.has-art .ttShade {
   background: linear-gradient(90deg,
-    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 40%,
-    rgba(10, 8, 6, 0.88) 54%, rgba(10, 8, 6, 0.94) 100%);
+    rgba(10, 8, 6, 0.05) 0%, rgba(10, 8, 6, 0.25) 52%,
+    rgba(10, 8, 6, 0.9) 62%, rgba(10, 8, 6, 0.94) 100%);
 }
 .ttDeck, .ttInfo, .ttVolume { position: relative; z-index: 1; }
 
 /* ---------- Record deck ---------- */
 .ttDeck {
-  flex: 0 0 388px;
+  flex: 0 0 486px;
   height: 100%;
   overflow: visible;
 }
-/* The record is laid out at 420x480 and scaled down to fit the 388px deck,
-   leaving room for the larger controls. */
+/* The record is laid out at 420x480 and scaled up to fill the 486px deck;
+   the controls sit in a narrow column beside it. */
 .ttDeckInner {
   position: absolute;
-  left: 0;
+  left: 10px;
   top: 0;
   width: 420px;
   height: 480px;
-  transform: scale(0.924);
+  transform: scale(1.08);
   transform-origin: 0 50%;
 }
 .ttDiscShadow,
@@ -167,16 +167,16 @@
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
-  padding: 24px 12px 28px;
+  padding: 22px 8px 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
-.ttTopRow { display: flex; gap: 12px; align-items: center; }
+.ttTopRow { display: flex; gap: 8px; align-items: center; }
 .ttSpacer { flex: 1; }
 .ttSquare {
-  width: 80px; height: 80px;
-  border-radius: 22px;
+  width: 64px; height: 64px;
+  border-radius: 18px;
   background: var(--tt-surface);
   color: var(--tt-text);
   box-sizing: border-box;
@@ -192,7 +192,7 @@
 @keyframes ttFade { from { opacity: 0; transform: translateY(6px); } }
 .ttTitle {
   margin: 0;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.15;
   display: -webkit-box;
@@ -201,8 +201,8 @@
   overflow: hidden;
 }
 .tt.has-art .ttTitle {
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 22px;
+  line-height: 1.12;
   text-transform: uppercase;
   letter-spacing: 0.01em;
   text-shadow: 3px 3px 0 #000;
@@ -210,7 +210,7 @@
 .tt.has-art .ttArtist { color: #d6cec4; }
 .ttArtist {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   color: var(--tt-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -235,15 +235,25 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ttControls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+/* Big play button on top, wide back/next buttons underneath. */
+.ttControls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "play play" "prev next";
+  gap: 10px;
+  justify-items: center;
+}
+.ttControls .ttRound:first-child { grid-area: prev; }
+.ttControls .ttRound:last-child { grid-area: next; }
 .ttRound {
-  width: 84px; height: 84px;
-  border-radius: 50%;
+  width: 100%; height: 68px;
+  border-radius: 22px;
   background: var(--tt-surface);
   color: var(--tt-text);
 }
 .ttPlay {
-  width: 124px; height: 124px;
+  grid-area: play;
+  width: 112px; height: 112px;
   border-radius: 50%;
   background: var(--tt-accent);
   color: var(--tt-on-accent);

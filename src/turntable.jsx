@@ -147,10 +147,10 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
       <div className="ttInfo">
         <div className="ttTopRow">
           <button className="ttSquare" onClick={onSearch} aria-label="Search">
-            <Search size={34} strokeWidth={2.2} />
+            <Search size={28} strokeWidth={2.2} />
           </button>
           <button className="ttSquare" onClick={onLibrary} aria-label="Library">
-            <ListMusic size={34} strokeWidth={2.2} />
+            <ListMusic size={28} strokeWidth={2.2} />
           </button>
           <div className="ttSpacer" />
           <button
@@ -159,7 +159,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
             aria-label="Shuffle"
             aria-pressed={shuffleOn}
           >
-            <Shuffle size={34} strokeWidth={2.2} />
+            <Shuffle size={28} strokeWidth={2.2} />
           </button>
         </div>
 
@@ -181,13 +181,13 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
 
         <div className="ttControls">
           <button className="ttRound" onClick={() => onCommand("/api/player/previous")} aria-label="Previous song">
-            <SkipBack size={40} fill="currentColor" />
+            <SkipBack size={30} fill="currentColor" />
           </button>
           <button className="ttPlay" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
-            {isPlaying ? <Pause size={52} fill="currentColor" /> : <Play size={52} fill="currentColor" />}
+            {isPlaying ? <Pause size={48} fill="currentColor" /> : <Play size={48} fill="currentColor" />}
           </button>
           <button className="ttRound" onClick={() => onCommand("/api/player/next")} aria-label="Next song">
-            <SkipForward size={40} fill="currentColor" />
+            <SkipForward size={30} fill="currentColor" />
           </button>
         </div>
       </div>
