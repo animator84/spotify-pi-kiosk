@@ -13,6 +13,8 @@ const SPOTIFY_API = "https://api.spotify.com/v1";
 const SPOTIFY_ACCOUNTS = "https://accounts.spotify.com/api/token";
 const DEVICE_LOOKUP_ATTEMPTS = 5;
 const DEVICE_LOOKUP_DELAY_MS = 400;
+// How long the last-seen playing device is trusted for commands.
+const ACTIVE_DEVICE_TTL_MS = 10 * 60 * 1000;
 
 export class SpotifyError extends Error {
   constructor(message, response, body) {
@@ -89,6 +91,7 @@ export class SpotifyClient {
   // Forget anything cached for the previous account after a profile switch.
   clearUserCaches() {
     this.homeCache = null;
+    this.lastPlayback = null;
     this.contextLabelCache.clear();
     this.trackSavedCache.clear();
   }
@@ -198,6 +201,7 @@ export class SpotifyClient {
   async getState() {
     let deviceId = await this.resolveDeviceId();
     let state = await this.requestPlayerState(deviceId);
+    this.rememberPlayback(state);
     if (state === null) {
       const device = await this.getTargetDevice({ allowWake: false });
       const nextId = device?.id || null;
@@ -227,7 +231,40 @@ export class SpotifyClient {
     return device?.id || null;
   }
 
+  // Whatever device the account is playing on right now (the computer, a
+  // phone, the speaker...), as seen by the last state check. Controls go
+  // there; only when nothing is playing do they go to the configured speaker.
+  rememberPlayback(state) {
+    this.lastPlayback = state?.device?.id && state.device.is_active !== false
+      ? { device: state.device, at: Date.now() }
+      : null;
+  }
+
+  activeDevice() {
+    const last = this.lastPlayback;
+    if (!last || Date.now() - last.at > ACTIVE_DEVICE_TTL_MS) return null;
+    return last.device;
+  }
+
   async playerRequest(path, options = {}) {
+    const active = this.activeDevice();
+    if (active) {
+      const separator = path.includes("?") ? "&" : "?";
+      try {
+        return await this.request(
+          `${path}${separator}${new URLSearchParams({ device_id: active.id })}`,
+          options
+        );
+      } catch (error) {
+        // That device has gone away: fall back to the speaker.
+        if (!(error instanceof SpotifyError) || error.status !== 404) throw error;
+        this.lastPlayback = null;
+      }
+    }
+    return this.homeRequest(path, options);
+  }
+
+  async homeRequest(path, options = {}) {
     let deviceId = await this.resolveDeviceId();
     if (!deviceId) {
       const device = await this.getTargetDevice({ allowWake: true });
@@ -361,6 +398,36 @@ export class SpotifyClient {
     return this.request("/me/player/devices");
   }
 
+  // Every Spotify Connect device the account can see, for the "Play on" screen.
+  async listDevices() {
+    const devices = (await this.getDevices())?.devices || [];
+    const home = pickDevice(devices, this.config.deviceName);
+    return devices.map((device) => ({
+      id: device.id,
+      name: device.name,
+      type: device.type,
+      is_active: Boolean(device.is_active),
+      is_restricted: Boolean(device.is_restricted),
+      volume_percent: device.volume_percent,
+      home: Boolean(home && home.id === device.id)
+    }));
+  }
+
+  // Move playback to the chosen device, keeping it playing.
+  async transferTo(id) {
+    const devices = (await this.getDevices())?.devices || [];
+    const device = devices.find((d) => d.id === id);
+    if (!device) throw new SpotifyError("That device isn't available any more. Open Spotify on it and try again.");
+    await this.request("/me/player", {
+      method: "PUT",
+      body: JSON.stringify({ device_ids: [device.id], play: true })
+    });
+    this.lastPlayback = { device: { ...device, is_active: true }, at: Date.now() };
+    const home = pickDevice([device], this.config.deviceName);
+    if (home?.id) await this.saveDeviceCache(home);
+    return { id: device.id, name: device.name, type: device.type };
+  }
+
   async getTargetDevice({ allowWake = true } = {}) {
     for (let attempt = 0; attempt < DEVICE_LOOKUP_ATTEMPTS; attempt += 1) {
       const data = await this.getDevices();
@@ -469,12 +536,26 @@ export class SpotifyClient {
   }
 
   async play({ uri, contextUri, offset, positionMs } = {}) {
-    const device = await this.transferToDevice({ play: false });
     const payload = {};
     if (contextUri) payload.context_uri = contextUri;
     if (uri) payload.uris = [uri];
     if (offset) payload.offset = offset;
     if (Number.isFinite(positionMs)) payload.position_ms = positionMs;
+    // Keep playing wherever the music already is (computer, phone...).
+    const active = this.activeDevice();
+    if (active) {
+      try {
+        await this.request(`/me/player/play?device_id=${encodeURIComponent(active.id)}`, {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        });
+        return active;
+      } catch (error) {
+        if (!(error instanceof SpotifyError) || error.status !== 404) throw error;
+        this.lastPlayback = null;
+      }
+    }
+    const device = await this.transferToDevice({ play: false });
     await this.request(`/me/player/play?device_id=${encodeURIComponent(device.id)}`, {
       method: "PUT",
       body: JSON.stringify(payload)

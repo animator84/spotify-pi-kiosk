@@ -218,3 +218,63 @@ describe("spotifyErrorMessage", () => {
     expect(spotifyErrorMessage(error)).toBe("Spotify rate limit: API rate limit exceeded");
   });
 });
+
+describe("following the device that is playing", () => {
+  function setup({ goneDevice = null } = {}) {
+    const calls = [];
+    const fetchImpl = vi.fn(async (url, options = {}) => {
+      const u = String(url);
+      calls.push({ url: u, options });
+      if (u.includes("/me/player/devices")) {
+        return response({
+          devices: [
+            { id: "pi-device", name: "raspotify (lofthub)", type: "Speaker" },
+            { id: "pc", name: "My PC", type: "Computer", is_active: true }
+          ]
+        });
+      }
+      if (goneDevice && u.includes(`device_id=${goneDevice}`)) {
+        return response({ error: { status: 404, message: "Device not found" } }, 404);
+      }
+      if (/\/me\/player\?/.test(u) && !options.method) {
+        return response({ is_playing: true, device: { id: "pc", name: "My PC", type: "Computer", is_active: true } });
+      }
+      return response(null, 204);
+    });
+    const client = new SpotifyClient({
+      config: config(),
+      tokenStore: memoryStore({ refresh_token: "r", access_token: "a", expires_at: Date.now() + 100000 }),
+      fetchImpl
+    });
+    return { client, calls };
+  }
+
+  it("sends controls to the computer when the computer is playing", async () => {
+    const { client, calls } = setup();
+    await client.getState();
+    await client.next();
+    expect(calls.some((c) => c.url.includes("/me/player/next?device_id=pc"))).toBe(true);
+  });
+
+  it("starts a song on the computer instead of moving it to the speaker", async () => {
+    const { client, calls } = setup();
+    await client.getState();
+    await client.play({ uri: "spotify:track:1" });
+    expect(calls.some((c) => c.url.includes("/me/player/play?device_id=pc"))).toBe(true);
+    expect(calls.some((c) => c.url.endsWith("/me/player") && c.options.method === "PUT")).toBe(false);
+  });
+
+  it("falls back to the speaker when that device has gone", async () => {
+    const { client, calls } = setup({ goneDevice: "pc" });
+    await client.getState();
+    await client.pause();
+    expect(calls.some((c) => c.url.includes("/me/player/pause?device_id=pi-device"))).toBe(true);
+  });
+
+  it("lists devices and marks the player's own speaker", async () => {
+    const { client } = setup();
+    const devices = await client.listDevices();
+    expect(devices.find((d) => d.home).id).toBe("pi-device");
+    expect(devices.find((d) => d.is_active).id).toBe("pc");
+  });
+});

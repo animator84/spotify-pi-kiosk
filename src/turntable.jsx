@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Laptop,
   ListMusic,
+  Smartphone,
+  Speaker,
+  Tv,
   Minus,
   Pause,
   Play,
@@ -12,6 +16,14 @@ import {
 } from "lucide-react";
 import { useCoverColors } from "./coverColors.js";
 import "./turntable.css";
+
+export function DeviceIcon({ type, size = 28 }) {
+  const t = String(type || "").toLowerCase();
+  if (t === "computer") return <Laptop size={size} strokeWidth={2.2} />;
+  if (t === "smartphone" || t === "tablet") return <Smartphone size={size} strokeWidth={2.2} />;
+  if (t === "tv" || t === "castvideo") return <Tv size={size} strokeWidth={2.2} />;
+  return <Speaker size={size} strokeWidth={2.2} />;
+}
 
 const VOLUME_STEP = 5;
 const VOLUME_SEND_DELAY_MS = 500;
@@ -29,7 +41,7 @@ function pickImage(images) {
   return list.find((img) => (img.width || 0) >= 300) || list[list.length - 1] || null;
 }
 
-export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary }) {
+export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary, onDevices, homeDeviceName }) {
   const isPlaying = Boolean(player?.is_playing);
   const shuffleOn = Boolean(player?.shuffle_state);
   const duration = item?.duration_ms || 0;
@@ -38,6 +50,8 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
   const colors = useCoverColors(art?.url);
   const artist = item?.artists?.map((a) => a.name).join(", ") || item?.show?.name || "";
 
+  const deviceName = player?.device?.name || "";
+  const awayFromHome = Boolean(deviceName && homeDeviceName && deviceName !== homeDeviceName);
   const remoteVolume = player?.device?.volume_percent;
   const supportsVolume = player?.device?.supports_volume !== false;
   const [volume, setVolume] = useState(remoteVolume ?? 50);
@@ -152,6 +166,13 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
           <button className="ttSquare" onClick={onLibrary} aria-label="Library">
             <ListMusic size={28} strokeWidth={2.2} />
           </button>
+          <button
+            className={`ttSquare ${awayFromHome ? "is-on" : ""}`}
+            onClick={onDevices}
+            aria-label={`Playing on ${deviceName}. Choose a device`}
+          >
+            <DeviceIcon type={player?.device?.type} />
+          </button>
           <div className="ttSpacer" />
           <button
             className={`ttSquare ${shuffleOn ? "is-on" : ""}`}
@@ -166,6 +187,12 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
         <div className="ttText" key={item?.id || item?.name}>
           <h1 className="ttTitle">{item?.name || "Nothing playing"}</h1>
           <p className="ttArtist">{artist}</p>
+          {deviceName ? (
+            <button className={`ttDevice ${awayFromHome ? "is-away" : ""}`} onClick={onDevices}>
+              <DeviceIcon type={player?.device?.type} size={16} />
+              <span>{deviceName}</span>
+            </button>
+          ) : null}
         </div>
 
         <div className="ttProgress">

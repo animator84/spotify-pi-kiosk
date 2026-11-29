@@ -60,19 +60,19 @@
 
 /* ---------- Record deck ---------- */
 .ttDeck {
-  flex: 0 0 486px;
+  flex: 0 0 410px;
   height: 100%;
   overflow: visible;
 }
-/* The record is laid out at 420x480 and scaled up to fill the 486px deck;
-   the controls sit in a narrow column beside it. */
+/* The record is laid out at 420x480 and scaled to sit centred in the
+   410px deck, leaving the control column room for four 64px buttons. */
 .ttDeckInner {
   position: absolute;
-  left: 10px;
+  left: 14px;
   top: 0;
   width: 420px;
   height: 480px;
-  transform: scale(1.08);
+  transform: scale(0.911);
   transform-origin: 0 50%;
 }
 .ttDiscShadow,
@@ -328,3 +328,22 @@
 .tt.has-art .ttRound { background: rgba(255, 255, 255, 0.1); }
 .tt.has-art .ttVolBtn { background: rgba(255, 255, 255, 0.12); }
 .ttFill, .ttVolFill { transition: height 250ms ease, background-color 600ms ease; }
+
+/* Which device is playing: tap to choose another. */
+.ttDevice {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tt-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ttDevice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttDevice.is-away { color: var(--tt-accent); }

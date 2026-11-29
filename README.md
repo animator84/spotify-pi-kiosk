@@ -15,6 +15,9 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
   <img src="images/playlist.png" width="49%" alt="Playlist page listing every song as a large row" />
 </p>
 <p align="center">
+  <img src="images/device-picker.png" width="49%" alt="Play on screen listing a speaker, a computer and a phone, with the one playing now outlined" />
+</p>
+<p align="center">
   <img src="images/profiles.png" width="49%" alt="Who's listening? screen with a profile per family member, an Add button and Shut down" />
   <img src="images/profile-switched.png" width="49%" alt="Library after switching profile, with a Now listening as toast" />
 </p>
@@ -27,8 +30,10 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 **Now playing: the turntable**
 - A vinyl record spinning at 33⅓ rpm, with the album cover as its label and a tonearm that swings on and off with play/pause.
 - The cover fills the background, fading to near-black behind the controls. The accent colour and the ring around the record are taken from each cover.
-- A big record beside a narrow control column that is always on screen: search, library and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
+- A big record beside a control column that is always on screen: search, library, device and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
+- **Plays wherever your music is.** The controls follow whichever device your account is playing on: your speaker, your computer or a phone. When nothing is playing, they go to the speaker you set up. The device's name is shown under the artist, and turns amber when it isn't your speaker.
+- **Play on.** Tap the device button (or the device name) to see every Spotify Connect device and move the music to one with a tap.
 
 **Search**
 - Full-screen keyboard with big keys (about 70×87 px each), no Shift key, and a 123/ABC toggle.

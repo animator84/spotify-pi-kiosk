@@ -201,3 +201,44 @@
 /* Over "Who's listening?": centred, above the footer buttons. */
 .profileToast.is-centred { bottom: 104px; left: 50%; }
 @keyframes profileToastIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+/* ---------- Play on (device picker) ---------- */
+.devicePicker { padding-top: 26px; }
+.devicePicker h1 { font-size: 30px; }
+.deviceList { display: flex; width: 100%; max-width: 620px; flex-direction: column; gap: 10px; margin-top: 22px; }
+.deviceRow {
+  display: flex;
+  height: 80px;
+  align-items: center;
+  gap: 18px;
+  padding: 0 22px 0 14px;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4efe8;
+  font: inherit;
+  text-align: left;
+}
+.deviceRow.is-active { border-color: var(--touch-accent); background: rgba(240, 160, 75, 0.12); }
+.deviceRowIcon {
+  display: flex; width: 56px; height: 56px; flex-shrink: 0;
+  align-items: center; justify-content: center;
+  border-radius: 16px; background: rgba(255, 255, 255, 0.08);
+}
+.deviceRow.is-active .deviceRowIcon { background: var(--touch-accent); color: #1a0f06; }
+.deviceRowText { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.deviceRowText strong { overflow: hidden; font-size: 21px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.deviceRowText span { font-size: 15px; color: rgba(244, 239, 232, 0.6); }
+.deviceRow.is-active .deviceRowText span { color: var(--touch-accent); font-weight: 600; }
+.deviceRowBars { display: flex; height: 24px; align-items: flex-end; gap: 4px; }
+.deviceRowBars i { width: 5px; border-radius: 2px; background: var(--touch-accent); animation: deviceBars 900ms ease-in-out infinite alternate; }
+.deviceRowBars i:nth-child(1) { height: 40%; }
+.deviceRowBars i:nth-child(2) { height: 100%; animation-delay: -300ms; }
+.deviceRowBars i:nth-child(3) { height: 65%; animation-delay: -600ms; }
+@keyframes deviceBars { to { transform: scaleY(0.45); } }
+.deviceRowBars i { transform-origin: bottom; }
+.deviceList { max-height: 300px; overflow-y: auto; }
+.deviceRow:disabled { opacity: 0.55; }
+.deviceRow.is-active:disabled { opacity: 1; }
+.deviceEmpty { margin: 30px 0; font-size: 18px; line-height: 1.4; text-align: center; color: rgba(244, 239, 232, 0.7); }
+.deviceFooterSpacer { width: 120px; }

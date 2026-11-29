@@ -179,6 +179,8 @@ app.get("/api/player/queue", route(async () => {
 }));
 app.put("/api/player/transfer-to-device", route(async () => spotify.transferToDevice()));
 app.put("/api/player/transfer-to-pi", route(async () => spotify.transferToDevice()));
+app.get("/api/devices", route(async () => ({ devices: await spotify.listDevices() })));
+app.post("/api/devices/transfer", route(async (req) => spotify.transferTo(String(req.body?.id || "")), true));
 app.put("/api/player/play", route(async (req) => spotify.play(req.body || {}), true));
 app.put("/api/player/pause", route(async () => spotify.pause(), true));
 app.post("/api/player/next", route(async () => spotify.next(), true));

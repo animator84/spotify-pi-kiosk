@@ -43,6 +43,7 @@ import {
   demoProfiles
 } from "./profiles.jsx";
 import "./profiles.css";
+import { DevicePicker, demoDevices } from "./devicePicker.jsx";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -124,6 +125,10 @@ function App() {
   const [maxProfiles, setMaxProfiles] = useState(5);
   const [profileScreen, setProfileScreen] = useState(null); // null | "who" | "add"
   const [switchingId, setSwitchingId] = useState(null);
+  const [devicesOpen, setDevicesOpen] = useState(false);
+  const [devices, setDevices] = useState([]);
+  const [devicesLoading, setDevicesLoading] = useState(false);
+  const [movingTo, setMovingTo] = useState(null);
   const [profileToast, setProfileToast] = useState(null); // { profile, text }
   const profileToastTimer = useRef(null);
   const profileIdsBeforeAdd = useRef(null);
@@ -207,7 +212,7 @@ function App() {
 
   useEffect(() => {
     if (isDemo) {
-      setConfig({ configured: true, authenticated: true, deviceName: "Demo Pi", deviceHint: { enabled: true, intervalMs: 300000 } });
+      setConfig({ configured: true, authenticated: true, deviceName: "Living-room speaker", deviceHint: { enabled: true, intervalMs: 300000 } });
       setHome(demoHome());
       setPlayer(demoMode === "now" ? demoPlayer() : null);
       setView(demoMode === "now" ? "now" : "library");
@@ -352,6 +357,49 @@ function App() {
     setQuery("");
     loadHome();
   }, [interact, loadHome]);
+
+  // ----- Play on (device picker) -----
+  const openDevices = async () => {
+    interact();
+    setDevicesOpen(true);
+    if (isDemo) {
+      setDevices(demoDevices(player, config?.deviceName));
+      return;
+    }
+    setDevicesLoading(true);
+    try {
+      const data = await api("/api/devices");
+      setDevices(data?.devices || []);
+    } catch (apiError) {
+      showError(`Couldn't list devices: ${apiError.message}`);
+    } finally {
+      setDevicesLoading(false);
+    }
+  };
+
+  const moveToDevice = async (device) => {
+    interact();
+    if (device.is_active) {
+      setDevicesOpen(false);
+      return;
+    }
+    if (isDemo) {
+      setPlayer((current) => current && { ...current, device: { ...current.device, name: device.name, type: device.type } });
+      setDevicesOpen(false);
+      return;
+    }
+    setMovingTo(device.id);
+    try {
+      await api("/api/devices/transfer", { method: "POST", body: JSON.stringify({ id: device.id }) });
+      setPlayer((current) => current && { ...current, device: { ...current.device, id: device.id, name: device.name, type: device.type } });
+      setDevicesOpen(false);
+      schedulePlayerRefresh([1200, 4000]);
+    } catch (apiError) {
+      showError(`Couldn't move the music: ${apiError.message}`);
+    } finally {
+      setMovingTo(null);
+    }
+  };
 
   // Everything on screen belonged to the previous listener.
   const resetForNewListener = useCallback(() => {
@@ -717,6 +765,8 @@ function App() {
               onCommand={command}
               onSearch={openSearch}
               onLibrary={goHome}
+              onDevices={openDevices}
+              homeDeviceName={config?.deviceName}
             />
           </PageLayer>
         ) : null}
@@ -747,6 +797,15 @@ function App() {
         ) : null}
       </div>
 
+      {devicesOpen ? (
+        <DevicePicker
+          devices={devices}
+          loading={devicesLoading}
+          busyId={movingTo}
+          onPick={moveToDevice}
+          onBack={() => { interact(); setDevicesOpen(false); }}
+        />
+      ) : null}
       {profileScreen === "who" ? (
         <ProfilesScreen
           profiles={profiles}
@@ -2193,7 +2252,9 @@ function demoPlayer() {
     repeat_state: "off",
     context: { type: "playlist", uri: "spotify:playlist:demo-jazz" },
     context_label: { type: "playlist", name: "Late Night Jazz" },
-    device: { name: "Demo Pi", volume_percent: 68 },
+    device: new URLSearchParams(window.location.search).get("on") === "computer"
+      ? { name: "Living-room PC", type: "Computer", volume_percent: 68 }
+      : { name: "Living-room speaker", type: "Speaker", volume_percent: 68 },
     item: {
       ...demoTrack("demo-way", "My Way Of Life", "Frank Sinatra", "Cycles", "1968", ["#051b24", "#b4834f", "#22192a"]),
       saved: false,
@@ -2303,3 +2364,4 @@ function escapeSvg(value) {
 }
 
 createRoot(document.getElementById("root")).render(<App />);
+
