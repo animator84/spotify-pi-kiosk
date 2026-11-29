@@ -13,7 +13,7 @@ profile that tilts the screen back 15°, no legs.
   <img src="images/exploded.png" width="24%" alt="Exploded" />
 </p>
 
-Outside size: about 161 mm wide, 111 mm tall and 127 mm deep at the base.
+Outside size: about 161 mm wide, 113 mm tall and 127 mm deep at the base.
 
 Inside there is **23 mm above the screen** for the right-angle HDMI plug and the
 power plug (both stick out about 20 mm past the glass), and **24 mm to the right**.

@@ -31,11 +31,11 @@ pi_stack    = 1.6 + 16.5;               // Pi PCB + tallest port (USB)
 wall      = 3.0;     // bezel plate thickness / outer wall
 body_wall = 2.5;
 gap_left  = 10;      // inside, left of glass
-gap_bot   = 6;       // inside, below glass
+gap_bot   = 8;       // inside, below glass
 gap_top   = 23;      // inside, above glass: HDMI and power plugs (about 20 mm past the glass)
 gap_right = 24;      // inside, right of glass: USB cable + "control panel"
 W = wall + gap_left + glass_w + gap_right + wall;   // 161.1
-H = wall + gap_bot + glass_h + gap_top + wall;      // 110.65
+H = wall + gap_bot + glass_h + gap_top + wall;      // 112.65
 R = 16;              // big rounded TV corners
 D = 52;              // total depth of the body (front plate back face is at Z=-3)
 taper_from = 34;     // depth where the back starts to taper like a CRT
@@ -96,9 +96,10 @@ module bezel() {
       translate([0, 0, -wall - lip_depth]) linear_extrude(lip_depth)
         difference() { outline(body_wall + lip_clear); outline(body_wall + lip_clear + lip_t); }
       // lip screw blocks (top and bottom)
+      // (the bottom ones are kept short so they stay well clear of the glass)
       for (top = [0, 1]) for (x = top ? join_x_top : join_x)
         translate([x - 5, top ? H - body_wall - lip_clear - 7 : body_wall + lip_clear, -wall - lip_depth])
-          cube([10, 7, lip_depth]);
+          cube([10, top ? 7 : 5, lip_depth]);
       // clamp bosses
       for (p = boss_pts) translate([p[0], p[1], board_back_z + 0.3])
         cylinder(d = boss_d, h = -(board_back_z + 0.3) - wall + 0.01);
