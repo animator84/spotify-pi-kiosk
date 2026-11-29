@@ -708,6 +708,9 @@ function App() {
     clearTimeout(wakeTimerRef.current);
     wakeTimerRef.current = setTimeout(() => setWakeHold(false), WAKE_SHIELD_MS);
     interact();
+    // Waking the screen checks Spotify straight away (one request), so a
+    // pause or song change made on another device shows at once.
+    if (!isDemo) refreshPlayer();
   };
 
   return (
