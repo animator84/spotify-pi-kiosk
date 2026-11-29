@@ -14,6 +14,10 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
   <img src="images/library.png" width="49%" alt="Library with large labelled side buttons" />
   <img src="images/playlist.png" width="49%" alt="Playlist page listing every song as a large row" />
 </p>
+<p align="center">
+  <img src="images/profiles.png" width="49%" alt="Who's listening? screen with a profile per family member, an Add button and Shut down" />
+  <img src="images/profile-switched.png" width="49%" alt="Library after switching profile, with a Now listening as toast" />
+</p>
 
 > [!WARNING]
 > Built with AI, like the original. The server stores Spotify OAuth tokens and listens on localhost only.
@@ -37,7 +41,8 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 - Playlist and album pages list every song. Tap one to play the playlist or album from that song.
 - Every press shows a colour flash.
 - The screen dims by 70% after a minute idle while playing, and goes black after a minute when paused. The first tap only wakes it, so it never presses a button by accident.
-- Shut down button (⏻) in the side rail, with a confirmation and a "safe to unplug" message.
+- **Family profiles.** Up to five Spotify accounts on one player; tap the avatar at the top of the side rail to switch who's listening. See [Family profiles](#family-profiles).
+- Shut down button on the "Who's listening?" screen, with a confirmation and a "safe to unplug" message.
 - Demo mode covers all the new screens, so you can work on the UI without Spotify (`?demo`, `?demo=now`).
 
 **Spotify 2026 API changes handled**
@@ -90,6 +95,31 @@ Spotify makes you sign in again about every six months; repeat this step when it
 ```sh
 sudo apt install -y fonts-wqy-microhei
 ```
+
+### Family profiles
+
+Several people can each use their own Spotify account on the same player, with their own playlists, recently played and recommendations. If you only use one account you can ignore this: your sign-in becomes the only profile, and the avatar button just leads to Shut down.
+
+**Add a family member**
+
+1. **Allow their account.** Spotify apps in development mode only work for up to 5 people you list. In the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), open your app, go to **User Management**, and add their name and the email of their Spotify account.
+2. **Open the sign-in page on a computer** on the same Wi-Fi:
+   ```sh
+   ssh -L 4928:127.0.0.1:4928 <user>@<pi-address>
+   ```
+   then open **http://127.0.0.1:4928/add** in a **private/incognito window** (so Spotify doesn't reuse your own login).
+3. **They sign in** with their own Spotify account. Their name and picture appear on the player by themselves, and the computer shows "… was added". Adding someone doesn't switch the player to them.
+
+On the player, the **Add** card on "Who's listening?" shows the same steps (with your Pi's user and address filled in) and waits for the new sign-in.
+
+**Switch or remove**
+- Tap the avatar at the top of the side rail, then tap a name. The library reloads for that person and a "Now listening as …" message appears.
+- Hold a name for about a second to remove it. This only signs them out of the player; their Spotify account isn't touched.
+
+**Good to know**
+- Each person signs in again about every six months, when Spotify expires their sign-in. Repeat step 2–3 for them; their profile is updated, not duplicated.
+- A speaker may only show up for an account that has used it before. If a new person can't see the speaker, have them pick it once from the Spotify app on their phone.
+- Profiles are stored in `data/profiles.json` (readable only by the service user). An existing single-account `tokens.json` is moved into the first profile automatically.
 
 ### Updating
 

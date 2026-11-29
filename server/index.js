@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import os from "node:os";
 import { spawn } from "node:child_process";
 import express from "express";
 import path from "node:path";
@@ -6,14 +7,20 @@ import { fileURLToPath } from "node:url";
 import { config, spotifyScopes } from "./config.js";
 import { EventBus } from "./eventBus.js";
 import { SpotifyClient, SpotifyError, spotifyErrorMessage } from "./spotifyClient.js";
-import { TokenStore } from "./tokenStore.js";
+import { MAX_PROFILES, ProfileStore } from "./profileStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const events = new EventBus();
-const tokenStore = new TokenStore(config.tokenStorePath);
+// Family profiles live next to the old single-account tokens file, which is
+// migrated into the first profile automatically.
+const tokenStore = new ProfileStore(
+  path.join(path.dirname(config.tokenStorePath), "profiles.json"),
+  config.tokenStorePath
+);
 const spotify = new SpotifyClient({ config: config.spotify, tokenStore });
-const authStates = new Set();
+const authStates = new Map(); // state -> "login" or "add"
+
 
 app.use(express.json({ limit: "256kb" }));
 
@@ -28,20 +35,24 @@ app.get("/api/config", async (_req, res, next) => {
       authenticated: await spotify.isAuthenticated(),
       deviceName: config.spotify.deviceName,
       deviceHint: config.deviceHint,
-      envFile: path.join(process.cwd(), ".env")
+      envFile: path.join(process.cwd(), ".env"),
+      // Shown on the "Add a family member" screen so the SSH command is
+      // ready to copy.
+      sshHint: { user: os.userInfo().username, address: lanAddress() || os.hostname() }
     });
   } catch (error) {
     next(error);
   }
 });
 
-app.get("/api/auth/login", (_req, res) => {
+app.get("/api/auth/login", (req, res) => {
   if (!spotify.configured) {
     res.status(400).send("Spotify client credentials are not configured.");
     return;
   }
+  const adding = Boolean(req.query.add);
   const state = crypto.randomBytes(16).toString("hex");
-  authStates.add(state);
+  authStates.set(state, adding ? "add" : "login");
   const params = new URLSearchParams({
     response_type: "code",
     client_id: config.spotify.clientId,
@@ -49,8 +60,14 @@ app.get("/api/auth/login", (_req, res) => {
     redirect_uri: config.spotify.redirectUri,
     state
   });
+  // Let a family member pick their own account instead of reusing the last one.
+  if (adding) params.set("show_dialog", "true");
   res.redirect(`https://accounts.spotify.com/authorize?${params}`);
 });
+
+// Shortcut for adding a family member from a computer: open
+// http://127.0.0.1:4928/add (through the SSH tunnel) in a private window.
+app.get("/add", (_req, res) => res.redirect("/api/auth/login?add=1"));
 
 app.get("/api/auth/callback", async (req, res, next) => {
   try {
@@ -60,20 +77,90 @@ app.get("/api/auth/callback", async (req, res, next) => {
       res.status(400).send("Invalid Spotify authentication callback.");
       return;
     }
+    const mode = authStates.get(String(state));
     authStates.delete(String(state));
-    await spotify.exchangeCode(String(code));
+    const tokens = await spotify.exchangeCodeTokens(String(code));
+    const me = await spotify.fetchMe(tokens.access_token);
+    // Signing in on the player itself makes that account active; adding a
+    // family member from another computer leaves the current listener alone
+    // (unless there was nobody signed in yet).
+    const hadActive = Boolean(await tokenStore.active());
+    const activate = mode !== "add" || !hadActive;
+    const { profile, isNew } = await tokenStore.upsert({ ...me, tokens }, { activate });
+    if (activate) {
+      spotify.clearUserCaches();
+      await spotify.syncConnectToken();
+    }
+    events.emit("profiles", { id: profile.id });
     events.emit("auth", { authenticated: true });
+    if (mode === "add") {
+      const name = escapeHtml(profile.name);
+      res.type("html").send(simplePage(
+        isNew ? `${name} was added` : `${name} is signed in again`,
+        "Their profile is now on the player. You can close this window."
+      ));
+      return;
+    }
     res.redirect("/");
+  } catch (error) {
+    if (error.code === "TOO_MANY_PROFILES") {
+      res.status(400).type("html").send(simplePage("Too many profiles", escapeHtml(error.message)));
+      return;
+    }
+    next(error);
+  }
+});
+
+// Signs the current listener out and removes their profile.
+app.post("/api/auth/logout", async (_req, res, next) => {
+  try {
+    await tokenStore.clear();
+    spotify.clearUserCaches();
+    events.emit("profiles", {});
+    events.emit("auth", { authenticated: await spotify.isAuthenticated() });
+    res.json({ ok: true });
   } catch (error) {
     next(error);
   }
 });
 
-app.post("/api/auth/logout", async (_req, res, next) => {
+// ----- Family profiles -----
+app.get("/api/profiles", async (_req, res, next) => {
   try {
-    await tokenStore.clear();
-    events.emit("auth", { authenticated: false });
-    res.json({ ok: true });
+    // Fill in the name and picture of a migrated account the first time.
+    const active = await tokenStore.active();
+    if (active && !active.spotifyId && active.tokens?.refresh_token) {
+      try {
+        await tokenStore.setInfo(active.id, await spotify.fetchMe(await spotify.accessToken()));
+      } catch (_error) {
+        // Try again next time.
+      }
+    }
+    res.json({ profiles: await tokenStore.list(), max: MAX_PROFILES });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/profiles/:id/activate", async (req, res, next) => {
+  try {
+    await tokenStore.activate(String(req.params.id));
+    spotify.clearUserCaches();
+    await spotify.syncConnectToken();
+    events.emit("profiles", { id: req.params.id });
+    res.json({ profiles: await tokenStore.list() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete("/api/profiles/:id", async (req, res, next) => {
+  try {
+    await tokenStore.remove(String(req.params.id));
+    spotify.clearUserCaches();
+    events.emit("profiles", {});
+    events.emit("auth", { authenticated: await spotify.isAuthenticated() });
+    res.json({ profiles: await tokenStore.list() });
   } catch (error) {
     next(error);
   }
@@ -254,4 +341,24 @@ function safeInt(value) {
 function safeVolume(value) {
   const int = safeInt(value);
   return Math.max(0, Math.min(100, int));
+}
+
+function escapeHtml(text) {
+  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(text).replace(/[&<>"']/g, (c) => map[c]);
+}
+
+function simplePage(title, body) {
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#141210;color:#f4efe8;font-family:system-ui,sans-serif">
+<div style="max-width:480px;padding:32px;text-align:center"><h1 style="font-size:28px">${title}</h1><p style="font-size:18px;opacity:.8">${body}</p></div></body>`;
+}
+
+function lanAddress() {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const entry of list || []) {
+      if (entry.family === "IPv4" && !entry.internal) return entry.address;
+    }
+  }
+  return null;
 }

@@ -206,15 +206,7 @@ a.is-pressed {
 .nowRailButton:hover { color: var(--touch-accent); background: rgba(240, 160, 75, 0.16); }
 .ssKey { -webkit-touch-callout: none; touch-action: none; }
 
-/* ---------- Shut down ---------- */
-.railPower {
-  width: 92px;
-  height: 56px;
-  flex-shrink: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.5);
-}
-.railPower:hover { background: transparent; color: rgba(255, 255, 255, 0.5); }
+/* ---------- Shut down (opened from "Who's listening?") ---------- */
 .powerOverlay {
   position: fixed;
   inset: 0;
@@ -248,8 +240,6 @@ a.is-pressed {
 }
 .powerCancel { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .powerConfirm { background: #e5484d; color: #fff; }
-.railPower { margin-top: auto; }
-.nowRailButton + .railPower { margin-top: 0; }
 
 /* No mouse on the Pi: hide the pointer (set when opened with ?kiosk=1). */
 html.is-kiosk, html.is-kiosk * { cursor: none !important; }

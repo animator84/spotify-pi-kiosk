@@ -1,0 +1,203 @@
+/* Family profiles: rail tile, "Who's listening?", "Add a family member". */
+
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  color: #1a0f06;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+/* ---------- Rail tile ---------- */
+.railButton.railProfile,
+.railButton.railProfile:hover {
+  gap: 5px;
+  border: 2px solid var(--touch-accent);
+  background: rgba(240, 160, 75, 0.12);
+  color: #f4efe8;
+}
+.railProfileName {
+  max-width: 84px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Who's listening? ---------- */
+.profilesScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 24px 20px;
+  background: #141210;
+  color: #f4efe8;
+  animation: powerIn 200ms ease both;
+}
+.profilesScreen h1 { margin: 0; font-size: 34px; font-weight: 700; }
+.profileGrid {
+  display: flex;
+  gap: 26px;
+  align-items: flex-start;
+  justify-content: center;
+  margin-top: 40px;
+}
+.profileGrid.is-many { gap: 10px; margin-top: 32px; }
+.profileCard {
+  display: flex;
+  width: 150px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f4efe8;
+  font: inherit;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.profileGrid.is-many .profileCard { width: 138px; }
+.profileAvatarRing {
+  display: flex;
+  border-radius: 50%;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.profileCard.is-active .profileAvatarRing { box-shadow: 0 0 0 4px #141210, 0 0 0 8px var(--touch-accent); }
+.profileCard.is-pressed .profileAvatarRing { transform: scale(0.94); }
+/* Holding: the ring slowly turns red to show the hold is counting. */
+.profileCard.is-holding .profileAvatarRing {
+  box-shadow: 0 0 0 4px #141210, 0 0 0 8px #e5484d;
+  transform: scale(0.94);
+  transition: transform 700ms ease, box-shadow 700ms ease;
+}
+.profileName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profileStatus { font-size: 14px; font-weight: 600; color: var(--touch-accent); }
+.profileAdd { color: rgba(244, 239, 232, 0.75); }
+.profileAddCircle {
+  display: flex;
+  width: 112px;
+  height: 112px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed rgba(244, 239, 232, 0.35);
+  border-radius: 50%;
+}
+.profilesBusy { margin: 18px 0 0; font-size: 16px; color: rgba(244, 239, 232, 0.6); }
+
+.profilesFooter {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+.profilesBack,
+.profilesPower {
+  display: flex;
+  height: 68px;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-weight: 600;
+}
+.profilesBack { padding: 0 26px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 20px; }
+.profilesPower { padding: 0 22px; background: transparent; color: rgba(244, 239, 232, 0.65); font-size: 18px; }
+.profilesBack.is-pressed { background: rgba(240, 160, 75, 0.3); }
+.profilesPower.is-pressed { color: #e5484d; }
+.profilesHint { font-size: 15px; color: rgba(244, 239, 232, 0.55); }
+
+/* ---------- Add a family member ---------- */
+.addProfileScreen { align-items: stretch; padding: 28px 32px 20px; }
+.addProfileScreen h1 { font-size: 30px; }
+.addProfileBody { display: flex; flex: 1; gap: 28px; margin-top: 24px; }
+.addSteps { display: flex; flex: 1; flex-direction: column; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.addSteps li { display: flex; gap: 16px; }
+.addSteps strong { font-size: 19px; font-weight: 600; }
+.addSteps p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: rgba(244, 239, 232, 0.7); }
+.addSteps code { font-family: ui-monospace, monospace; color: #f4efe8; overflow-wrap: anywhere; }
+.addStepNumber {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--touch-accent);
+  color: #1a0f06;
+  font-size: 20px;
+  font-weight: 700;
+}
+.addWaiting {
+  display: flex;
+  width: 220px;
+  height: 230px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+.addWaiting strong { font-size: 18px; font-weight: 600; }
+.addWaiting span:last-child { font-size: 14px; color: rgba(244, 239, 232, 0.6); }
+.addSpinner {
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  border: 5px solid rgba(240, 160, 75, 0.25);
+  border-top-color: var(--touch-accent);
+  border-radius: 50%;
+  animation: profileSpin 1s linear infinite;
+}
+@keyframes profileSpin { to { transform: rotate(360deg); } }
+
+/* ---------- "Now listening as …" ---------- */
+.profileToast {
+  position: fixed;
+  bottom: 22px;
+  left: calc(50% + 56px);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px 12px 12px;
+  border-radius: 999px;
+  background: #f4efe8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #1a0f06;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: profileToastIn 260ms ease both;
+  pointer-events: none;
+}
+/* Over "Who's listening?": centred, above the footer buttons. */
+.profileToast.is-centred { bottom: 104px; left: 50%; }
+@keyframes profileToastIn { from { opacity: 0; transform: translate(-50%, 12px); } }

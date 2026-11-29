@@ -35,6 +35,14 @@ import { Turntable } from "./turntable.jsx";
 import { SearchScreen } from "./searchScreen.jsx";
 import { rememberSearch } from "./recentSearches.js";
 import { usePressFeedback } from "./pressFeedback.js";
+import {
+  AddProfileScreen,
+  ProfileRailButton,
+  ProfilesScreen,
+  ProfileToast,
+  demoProfiles
+} from "./profiles.jsx";
+import "./profiles.css";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -110,6 +118,35 @@ function App() {
   };
   const [wakeHold, setWakeHold] = useState(false);
   const wakeTimerRef = useRef(null);
+
+  // ----- Family profiles -----
+  const [profiles, setProfiles] = useState([]);
+  const [maxProfiles, setMaxProfiles] = useState(5);
+  const [profileScreen, setProfileScreen] = useState(null); // null | "who" | "add"
+  const [switchingId, setSwitchingId] = useState(null);
+  const [profileToast, setProfileToast] = useState(null); // { profile, text }
+  const profileToastTimer = useRef(null);
+  const profileIdsBeforeAdd = useRef(null);
+  const activeProfile = profiles.find((profile) => profile.active) || null;
+
+  const flashProfileToast = useCallback((profile, text) => {
+    clearTimeout(profileToastTimer.current);
+    setProfileToast({ profile, text });
+    profileToastTimer.current = setTimeout(() => setProfileToast(null), 3500);
+  }, []);
+  useEffect(() => () => clearTimeout(profileToastTimer.current), []);
+
+  const loadProfiles = useCallback(async () => {
+    if (isDemo) return null;
+    try {
+      const data = await api("/api/profiles");
+      setProfiles(data?.profiles || []);
+      if (data?.max) setMaxProfiles(data.max);
+      return data?.profiles || [];
+    } catch (_error) {
+      return null;
+    }
+  }, [isDemo]);
   const showWakeShield = dimmed || blackedOut || wakeHold;
 
 
@@ -174,11 +211,17 @@ function App() {
       setHome(demoHome());
       setPlayer(demoMode === "now" ? demoPlayer() : null);
       setView(demoMode === "now" ? "now" : "library");
+      setProfiles(demoProfiles());
       return;
     }
     api("/api/config").then(setConfig).catch((apiError) => showError(apiError.message));
     refreshPlayer();
   }, [demoMode, isDemo, refreshPlayer, showError]);
+
+  useEffect(() => {
+    if (config?.authenticated) loadProfiles();
+    else if (!isDemo) setProfiles([]);
+  }, [config?.authenticated, isDemo, loadProfiles]);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000);
@@ -253,12 +296,13 @@ function App() {
       api("/api/config").then(setConfig).catch(() => {});
       refreshFromSpotify();
     });
+    source.addEventListener("profiles", () => loadProfiles());
     source.onerror = () => refreshFromSpotify([800, 2000]);
     return () => {
       cancelScheduledRefreshes();
       source.close();
     };
-  }, [cancelScheduledRefreshes, isDemo, schedulePlayerRefresh]);
+  }, [cancelScheduledRefreshes, isDemo, loadProfiles, schedulePlayerRefresh]);
 
   useEffect(() => {
     if (view === "library") loadHome();
@@ -308,6 +352,107 @@ function App() {
     setQuery("");
     loadHome();
   }, [interact, loadHome]);
+
+  // Everything on screen belonged to the previous listener.
+  const resetForNewListener = useCallback(() => {
+    playerRefreshId.current += 1;
+    setPlayer(null);
+    setHome(null);
+    setSearchResults(null);
+    setDetail(null);
+    setDetailStack([]);
+    setQuery("");
+    setSearchOpen(false);
+    setView("library");
+    schedulePlayerRefresh([300]);
+  }, [schedulePlayerRefresh]);
+
+  const openProfiles = () => {
+    interact();
+    setProfileScreen("who");
+    loadProfiles();
+  };
+
+  const selectProfile = async (profile) => {
+    interact();
+    if (profile.active) {
+      setProfileScreen(null);
+      return;
+    }
+    if (isDemo) {
+      setProfiles((list) => list.map((p) => ({ ...p, active: p.id === profile.id })));
+      setProfileScreen(null);
+      flashProfileToast(profile, `Now listening as ${profile.name}`);
+      return;
+    }
+    setSwitchingId(profile.id);
+    try {
+      const data = await api(`/api/profiles/${encodeURIComponent(profile.id)}/activate`, { method: "POST" });
+      setProfiles(data?.profiles || []);
+      setProfileScreen(null);
+      resetForNewListener();
+      flashProfileToast(profile, `Now listening as ${profile.name}`);
+    } catch (apiError) {
+      showError(`Couldn't switch: ${apiError.message}`);
+    } finally {
+      setSwitchingId(null);
+    }
+  };
+
+  const removeProfile = async (profile) => {
+    interact();
+    setProfileToast(null);
+    if (isDemo) {
+      setProfiles((list) => {
+        const rest = list.filter((p) => p.id !== profile.id);
+        if (profile.active && rest.length) rest[0] = { ...rest[0], active: true };
+        return rest;
+      });
+      return;
+    }
+    try {
+      const data = await api(`/api/profiles/${encodeURIComponent(profile.id)}`, { method: "DELETE" });
+      const list = data?.profiles || [];
+      setProfiles(list);
+      if (profile.active) {
+        resetForNewListener();
+        const next = list.find((p) => p.active);
+        if (next) flashProfileToast(next, `Now listening as ${next.name}`);
+        else setProfileScreen(null);
+        api("/api/config").then(setConfig).catch(() => {});
+      }
+    } catch (apiError) {
+      showError(`Couldn't remove: ${apiError.message}`);
+    }
+  };
+
+  const openAddProfile = () => {
+    interact();
+    profileIdsBeforeAdd.current = new Set(profiles.map((p) => p.id));
+    setProfileScreen("add");
+    if (isDemo) {
+      // Pretend someone signs in a few seconds later.
+      setTimeout(() => {
+        const added = { id: `child-${Date.now()}`, name: "Child 3", image: null, active: false };
+        setProfiles((list) => (list.length < 5 ? [...list, added] : list));
+      }, 4000);
+    }
+  };
+
+  const pollForNewProfile = useCallback(() => {
+    loadProfiles();
+  }, [loadProfiles]);
+
+  // While "Add a family member" is open, go back as soon as someone new appears.
+  useEffect(() => {
+    if (profileScreen !== "add" || !profileIdsBeforeAdd.current) return;
+    const added = profiles.find((p) => !profileIdsBeforeAdd.current.has(p.id));
+    if (!added) return;
+    profileIdsBeforeAdd.current = null;
+    setProfileScreen("who");
+    flashProfileToast(added, `${added.name} was added`);
+    if (added.active) resetForNewListener();
+  }, [flashProfileToast, profileScreen, profiles, resetForNewListener]);
 
   const backFromDetail = useCallback(() => {
     interact();
@@ -541,7 +686,9 @@ function App() {
           onHome={goHome}
           onSearch={openSearch}
           onNow={openNowPlaying}
-          onPower={() => setPowerStep("confirm")}
+          profile={activeProfile}
+          showProfile={Boolean(config?.authenticated)}
+          onProfiles={openProfiles}
         />
       ) : null}
 
@@ -599,6 +746,30 @@ function App() {
           </PageLayer>
         ) : null}
       </div>
+
+      {profileScreen === "who" ? (
+        <ProfilesScreen
+          profiles={profiles}
+          max={maxProfiles}
+          busyId={switchingId}
+          toast={profileToast}
+          onSelect={selectProfile}
+          onAdd={openAddProfile}
+          onRemove={removeProfile}
+          onBack={() => { interact(); setProfileScreen(null); }}
+          onPower={() => { interact(); setPowerStep("confirm"); }}
+        />
+      ) : null}
+      {profileScreen === "add" ? (
+        <AddProfileScreen
+          max={maxProfiles}
+          sshHint={config?.sshHint}
+          toast={profileToast}
+          onPoll={pollForNewProfile}
+          onCancel={() => { interact(); profileIdsBeforeAdd.current = null; setProfileScreen("who"); }}
+        />
+      ) : null}
+      {profileToast && !profileScreen ? <ProfileToast profile={profileToast.profile} text={profileToast.text} /> : null}
 
       {powerStep ? (
         <PowerOverlay step={powerStep} onCancel={() => setPowerStep(null)} onConfirm={shutDown} />
@@ -759,9 +930,10 @@ function PowerOverlay({ step, onCancel, onConfirm }) {
   );
 }
 
-function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow, onPower }) {
+function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow, profile, showProfile, onProfiles }) {
   return (
     <nav className="sideRail" aria-label="Library controls">
+      {showProfile ? <ProfileRailButton profile={profile} onOpen={onProfiles} /> : null}
       <button
         className={`railButton primary ${searchActive ? "active" : ""}`}
         onClick={onHome}
@@ -784,9 +956,6 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
           <span className="railLabel">Playing</span>
         </button>
       ) : null}
-      <button className="railButton railPower" onClick={onPower} aria-label="Shut down">
-        <Power size={26} />
-      </button>
     </nav>
   );
 }

@@ -56,18 +56,47 @@ export class SpotifyClient {
   }
 
   async exchangeCode(code) {
+    const tokens = await this.exchangeCodeTokens(code);
+    await this.tokenStore.write(tokens);
+    await this.syncConnectToken();
+    return tokens;
+  }
+
+  // Swap an authorization code for tokens without storing them
+  // (used when adding a family profile).
+  async exchangeCodeTokens(code) {
     const body = new URLSearchParams({
       grant_type: "authorization_code",
       code,
       redirect_uri: this.config.redirectUri
     });
-    const tokens = await this.tokenRequest(body);
-    await this.tokenStore.write(this.normalizeTokens(tokens));
-    await this.syncConnectToken();
-    return tokens;
+    return this.normalizeTokens(await this.tokenRequest(body));
+  }
+
+  // The Spotify profile (id, name, picture) behind an access token.
+  async fetchMe(accessToken) {
+    if (this.rateLimitedUntil > Date.now()) throw new SpotifyError("Spotify rate limit: waiting");
+    const response = await this.fetch(`${SPOTIFY_API}/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const json = await readJson(response);
+    if (!response.ok) throw new SpotifyError("Could not read the Spotify profile", response, json);
+    const images = [...(json?.images || [])].sort((a, b) => (a.width || 0) - (b.width || 0));
+    const image = images.find((img) => (img.width || 0) >= 120) || images[images.length - 1] || null;
+    return { spotifyId: json.id, name: json.display_name || json.id, image: image?.url || null };
+  }
+
+  // Forget anything cached for the previous account after a profile switch.
+  clearUserCaches() {
+    this.homeCache = null;
+    this.contextLabelCache.clear();
+    this.trackSavedCache.clear();
   }
 
   async refresh() {
+    // Remember whose tokens these are, so a profile switch mid-refresh
+    // can't store one account's tokens under another.
+    const owner = this.tokenStore.active ? (await this.tokenStore.active())?.id : null;
     const current = await this.tokenStore.read();
     if (!current?.refresh_token) {
       throw new SpotifyError("Spotify account is not authenticated");
@@ -81,7 +110,8 @@ export class SpotifyClient {
       ...next,
       refresh_token: next.refresh_token || current.refresh_token
     });
-    await this.tokenStore.write(tokens);
+    if (owner && this.tokenStore.writeFor) await this.tokenStore.writeFor(owner, tokens);
+    else await this.tokenStore.write(tokens);
     return tokens;
   }
 
