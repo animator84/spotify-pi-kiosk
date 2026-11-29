@@ -100,6 +100,11 @@ sudo apt install -y fonts-wqy-microhei
 
 Several people can each use their own Spotify account on the same player, with their own playlists, recently played and recommendations. If you only use one account you can ignore this: your sign-in becomes the only profile, and the avatar button just leads to Shut down.
 
+<p align="center">
+  <img src="images/profile-add.png" width="49%" alt="Add a family member screen with three steps and a Waiting for a new sign-in card" />
+  <img src="images/profile-remove.png" width="49%" alt="Hold a name to remove it: Remove Child 2? confirmation" />
+</p>
+
 **Add a family member**
 
 1. **Allow their account.** Spotify apps in development mode only work for up to 5 people you list. In the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), open your app, go to **User Management**, and add their name and the email of their Spotify account.
@@ -115,6 +120,10 @@ On the player, the **Add** card on "Who's listening?" shows the same steps (with
 **Switch or remove**
 - Tap the avatar at the top of the side rail, then tap a name. The library reloads for that person and a "Now listening as …" message appears.
 - Hold a name for about a second to remove it. This only signs them out of the player; their Spotify account isn't touched.
+
+**Shut down** is on the same screen (bottom right). It asks first, then tells you when it's safe to unplug.
+
+<img src="images/shutdown.png" width="49%" alt="Shut down the player? confirmation over the Who's listening screen" />
 
 **Good to know**
 - Each person signs in again about every six months, when Spotify expires their sign-in. Repeat step 2–3 for them; their profile is updated, not duplicated.
