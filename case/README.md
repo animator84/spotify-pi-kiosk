@@ -1,45 +1,45 @@
 # Vintage-TV case
 
 A 1950s/60s-style TV case for the Pi 3B+ mounted on the back of the 5" 1024×600
-"5inch LCD Display-D" touchscreen. The TV sits on a retro stand with splayed legs,
-tilted back 15°.
+"5inch LCD Display-D" touchscreen. One-piece body with a triangular (wedge) side
+profile that tilts the screen back 15°, no legs.
 
 ![Front](images/front.png)
 
 <p align="center">
-  <img src="images/side.png" width="32%" alt="Side" />
-  <img src="images/back.png" width="32%" alt="Back" />
-  <img src="images/exploded.png" width="32%" alt="Exploded" />
+  <img src="images/side.png" width="24%" alt="Side" />
+  <img src="images/back.png" width="24%" alt="Back" />
+  <img src="images/top.png" width="24%" alt="Top, with the cable opening" />
+  <img src="images/exploded.png" width="24%" alt="Exploded" />
 </p>
 
-Outside size: about 181 × 126 × 55 mm for the TV. With the stand and legs it is
-about 165 mm tall.
+Outside size: about 181 mm wide, 126 mm tall and 127 mm deep at the base.
 
 Inside there is about **38 mm above the screen** for the HDMI cables to bend,
-and **44 mm to the right** for the USB cable loop. The power cable leaves through
-a hole in the back, near the Pi's power socket.
+and **44 mm to the right** for the USB cable loop. The power cable goes in
+through a **58 × 26 mm opening in the top**, right above the Pi's power and
+HDMI sockets. It's big enough to pass the plug through and to unplug it again.
 
 ## Parts (`stl/`)
 
 | File | Qty | Print orientation (already set in the STL) |
 |---|---|---|
 | `bezel.stl` | 1 | Face down |
-| `body.stl` | 1 | Standing on its back |
-| `stand.stl` | 1 | Flat base down. Use 25% infill so it's heavy and stable. |
+| `body.stl` | 1 | Front opening down |
 | `clamp.stl` | 4 | Flat |
 | `knob_big.stl`, `knob_small.stl` | 1 each | Cap down |
-| `leg.stl` | 4 | Peg down |
 
-Everything fits on a Bambu P2S plate and none of it needs supports.
-Suggested settings: PLA or PETG, 0.2 mm layers, 3 walls, 15% infill
-(stand 25%).
+Everything fits on a Bambu P2S plate. Suggested settings: PLA or PETG, 0.2 mm
+layers, 3 walls, 15% infill. The inside of the sloped back is a shallow overhang
+when the body prints front-down; it's hidden inside, but if your printer droops
+there, turn on tree supports.
 
 ## Hardware
 
 - 8× M3×8 screws: 4 for the clamps, 4 to join the face to the body (2 top, 2 bottom).
   They thread straight into the printed 2.6 mm holes; heat-set inserts are optional.
-- 2× M3×16 screws: from under the stand up into the body.
-- A little glue for the knobs and legs if they're loose.
+- Optional: four 10 mm stick-on rubber feet (there are shallow recesses for them).
+- A little glue for the knobs if they're loose.
 
 ## Assembly
 
@@ -48,12 +48,11 @@ Suggested settings: PLA or PETG, 0.2 mm layers, 3 walls, 15% infill
 2. Lay the bezel face down. Drop the screen in, glass first, against the small stops.
 3. Screw the 4 clamps onto the posts beside the screen so their arms press on the
    corners of the screen's circuit board. Snug, not tight.
-4. Connect the cables: HDMI loops up into the top space, and the USB (Pi to screen
-   touch) loops into the right-hand space. Feed the power cable in through the hole
-   in the back of the body, then plug it into the Pi.
-5. Slide the body over the back and fit the 4 M3×8 screws through the top and bottom.
-6. Press in the knobs and the legs, and screw the stand on from underneath
-   with the 2 M3×16 screws.
+4. Connect the HDMI cable (it loops in the space above the screen) and the USB cable
+   from the Pi to the screen's touch port (it loops in the space on the right).
+5. Slide the body over the back and fit the 4 M3×8 screws through the top and the base.
+6. Feed the power cable down through the opening in the top and plug it into the Pi.
+7. Press in the knobs.
 
 ## Adjusting the fit
 
@@ -65,6 +64,8 @@ parts are at the top of the file:
 - `glass_h` / `glass_h_max`: the drawing gives both 75.65 and 77.93 mm.
 - `pi_standoff`: the standoff height between the screen board and the Pi (11 mm assumed).
 - `gap_top`, `gap_right`: the cable space.
+- `top_hole`: the size and position of the cable opening in the top.
+- `top_rear_z`, `base_rear_z`: the shape of the wedge.
 
 Export a part with, for example:
 

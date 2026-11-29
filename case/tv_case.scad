@@ -2,10 +2,13 @@
 // Raspberry Pi 3B+ mounted on the back of a 5" 1024x600 HDMI touchscreen
 // ("5inch LCD Display-D"). Parametric OpenSCAD; export each part with
 //   openscad -D 'part="bezel"' -o bezel.stl tv_case.scad
-// Parts: bezel, body, clamp (x4), knob_big, knob_small, stand, leg (x4), assembly
+// Parts: bezel, body (unibody with built-in wedge base), clamp (x4), knob_big, knob_small
+// Views: assembly, exploded
 //
-// Screen frame used for the TV itself: X = right, Y = up, Z = towards the viewer.
-// Front face of the bezel plate is Z = 0; everything inside is at Z < 0.
+// Two frames are used:
+//  * screen frame (bezel, clamps): X = right, Y = up the screen, Z = towards the viewer,
+//    front face of the bezel at Z = 0;
+//  * world frame (body): the screen frame tilted back by `tilt`, Y = up from the desk.
 
 part = "assembly";
 $fn = 48;
@@ -68,8 +71,12 @@ knob_small_y = 60; knob_small_d = 22;
 lip_depth = 9;
 lip_t = 2.2;
 lip_clear = 0.3;
-join_x = [36, W - 36];
+join_x = [36, W - 36];          // bottom screws
+join_x_top = [84, W - 36];      // top screws (clear of the cable opening)
 join_z = -(wall + 4.5);
+
+// power cable opening in the top of the body, above the Pi's power and HDMI sockets
+top_hole = [20, 78, -40, -66];   // x0, x1, z0, z1 (world)
 
 // ---------------- helpers ----------------
 module rrect(w, h, r) { offset(r) offset(-r) square([w, h]); }
@@ -89,7 +96,7 @@ module bezel() {
       translate([0, 0, -wall - lip_depth]) linear_extrude(lip_depth)
         difference() { outline(body_wall + lip_clear); outline(body_wall + lip_clear + lip_t); }
       // lip screw blocks (top and bottom)
-      for (x = join_x) for (top = [0, 1])
+      for (top = [0, 1]) for (x = top ? join_x_top : join_x)
         translate([x - 5, top ? H - body_wall - lip_clear - 7 : body_wall + lip_clear, -wall - lip_depth])
           cube([10, 7, lip_depth]);
       // clamp bosses
@@ -119,8 +126,11 @@ module bezel() {
     // clamp screw pilot holes (M3 self-tapping)
     for (p = boss_pts) translate([p[0], p[1], board_back_z - 1]) cylinder(d = 2.6, h = 8);
     // lip screw pilots (vertical)
-    for (x = join_x) for (top = [0, 1])
+    for (top = [0, 1]) for (x = top ? join_x_top : join_x)
       translate([x, top ? H - 12 : -1, join_z]) rotate([-90, 0, 0]) cylinder(d = 2.6, h = 13);
+    // gap in the top of the lip under the cable opening
+    translate([top_hole[0], H - body_wall - lip_clear - lip_t - 1, -wall - lip_depth - 1])
+      cube([top_hole[1] - top_hole[0], lip_t + 2, lip_depth + 0.9]);
     // knob sockets
     translate([panel_cx, knob_big_y, -2]) cylinder(d = 6.3, h = 5);
     translate([panel_cx, knob_small_y, -2]) cylinder(d = 6.3, h = 5);
@@ -130,46 +140,61 @@ module bezel() {
   }
 }
 
-// ---------------- Body (shell behind the face) ----------------
-module body_solid(inset) {
+// ---------------- Body: one piece with a triangular (wedge) side profile ----------------
+tilt = 15;                 // screen leans back
+module tv_place() { rotate([-tilt, 0, 0]) children(); }        // screen frame -> world
+module tv_unplace() { rotate([tilt, 0, 0]) children(); }       // world -> screen frame
+
+base_y   = -4;             // underside of the body (world); bezel bottom edge sits 4 mm up
+rod_r    = 7;              // roundness of the back edges
+top_y    = 0.966 * H - 0.259 * wall;   // top of the front opening (world)
+top_rear_z  = -56;         // where the short flat top ends and the back slope starts
+base_rear_z = -120;        // back of the footprint
+side_in  = 10;             // the back tapers in at the sides by this much
+collar   = 14;             // depth behind the face that keeps the full outline
+// power cable opening in the top, above the Pi's power and HDMI sockets
+
+module body_shape(inset) {
   hull() {
-    slab(-wall - (inset > 0 ? -1 : 0), inset);
-    slab(-wall - taper_from, inset);
-    slab(-wall - D + (inset > 0 ? body_wall : 0), inset, taper_scale);
+    // front opening (follows the bezel outline)
+    tv_place() translate([0, 0, -wall - 0.01 - (inset > 0 ? -1 : 0)]) linear_extrude(0.01) outline(inset);
+    // straight collar behind the face so the bezel lip and screen clamps fit
+    tv_place() translate([0, 0, -wall - collar]) linear_extrude(0.01) outline(inset);
+    // top-rear edge, base-rear edge, base-front edge (rods along X)
+    for (c = [[top_y - rod_r, top_rear_z], [base_y + rod_r, base_rear_z], [base_y + rod_r, -wall - 9]])
+      translate([side_in + inset, c[0], c[1]]) rotate([0, 90, 0])
+        cylinder(r = rod_r - inset, h = W - 2 * (side_in + inset), $fn = 40);
   }
 }
-stand_boss_x = [48, W - 48];
-stand_boss_z = -wall - 20;
-cable_hole = [46, 96];      // power cable exit on the back (near the Pi's power socket)
 
 module body() {
   difference() {
     union() {
-      difference() { body_solid(0); body_solid(body_wall); }
-      // bosses for the stand screws
-      for (x = stand_boss_x) translate([x, 0, stand_boss_z]) rotate([-90, 0, 0]) cylinder(d = 11, h = body_wall + 7);
+      difference() { body_shape(0); body_shape(body_wall); }
     }
-    // stand screw pilots
-    for (x = stand_boss_x) translate([x, -1, stand_boss_z]) rotate([-90, 0, 0]) cylinder(d = 2.6, h = body_wall + 8);
-    // bezel screws: clearance + counterbore through top and bottom walls
-    for (x = join_x) {
-      translate([x, -1, join_z]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = body_wall + 2);
-      translate([x, -1, join_z]) rotate([-90, 0, 0]) cylinder(d = 6.2, h = 1.6);
-      translate([x, H - body_wall - 1, join_z]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = body_wall + 2);
-      translate([x, H - 0.6, join_z]) rotate([-90, 0, 0]) cylinder(d = 6.2, h = 2);
+    // bezel screws: clearance + counterbore through the top and the base
+    tv_place() {
+      for (x = join_x) {
+        translate([x, -20, join_z]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 30);
+        translate([x, -30, join_z]) rotate([-90, 0, 0]) cylinder(d = 6.4, h = 26.5);
+      }
+      for (x = join_x_top) {
+        translate([x, H - 10, join_z]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 30);
+        translate([x, H + 0.2, join_z]) rotate([-90, 0, 0]) cylinder(d = 6.4, h = 30);
+      }
     }
-    // back vents: vintage vertical slots
-    for (i = [0:13]) translate([W/2 - 52 + i * 8, 34, -wall - D - 1])
-      linear_extrude(body_wall + 2) rrect(3.2, 52, 1.59);
-    // top vents (front-to-back slots)
-    for (i = [0:8]) translate([30 + i * 9, H - body_wall - 1, -wall - 30])
-      cube([3.2, body_wall + 4, 20]);
-    // power cable exit
-    translate([cable_hole[0] - 7, cable_hole[1] - 5, -wall - D - 1])
-      linear_extrude(body_wall + 4) rrect(14, 10, 4.9);
+    // big opening in the top for the power cable (and HDMI slack)
+    translate([top_hole[0], top_y - 20, top_hole[3]])
+      cube([top_hole[1] - top_hole[0], 40, top_hole[2] - top_hole[3]]);
+    // top vents to the right of the opening
+    for (i = [0:5]) translate([92 + i * 9, top_y - 20, -54]) cube([3.4, 40, 14]);
+    // back vents: vertical slots through the back slope only (nothing else is behind z = -68)
+    for (i = [0:13]) translate([W/2 - 54.6 + i * 8, 26, -200]) cube([3.4, 58, 132]);
+    // rubber-foot recesses (optional 10 mm stick-on feet)
+    for (x = [24, W - 24]) for (z = [-14, base_rear_z + 8])
+      translate([x, base_y - 0.01, z]) rotate([-90, 0, 0]) cylinder(d = 10.6, h = 0.8);
   }
 }
-
 // ---------------- Clamp (x4): presses the screen board into the bezel ----------------
 clamp_len = 9.5;   // boss centre to board hole
 module clamp() {
@@ -203,103 +228,40 @@ module knob(d) {
   }
 }
 
-// ---------------- Stand (retro cradle) ----------------
-tilt = 15;
-stand_bottom_y = -26;       // world height of the stand's underside (legs add more)
-module tv_place() { rotate([-tilt, 0, 0]) children(); }
-// the body's flat underside (screen frame Y = 0) between these depths rests on the stand
-contact_z = [-wall - 8, -wall - taper_from + 2];
-stand_x = [22, W - 22];
-stand_z = [-6, -86];        // footprint front/back (world)
-leg_pts = [[stand_x[0] + 10, stand_z[0] - 9], [stand_x[1] - 10, stand_z[0] - 9],
-           [stand_x[0] + 10, stand_z[1] + 9], [stand_x[1] - 10, stand_z[1] + 9]];
-module stand() {
-  difference() {
-    hull() {
-      // pad under the TV, tilted with it
-      tv_place() translate([stand_x[0], -0.01, contact_z[1]]) cube([stand_x[1] - stand_x[0], 0.01, contact_z[0] - contact_z[1]]);
-      // flat base
-      translate([stand_x[0] - 4, stand_bottom_y, stand_z[1]]) linear_extrude_y(8, stand_x[1] - stand_x[0] + 8, stand_z[0] - stand_z[1]);
-    }
-    // keep the TV body itself clear (in case of rounding)
-    tv_place() translate([0, 0, -wall - D - 5]) cube([W, H, D + 5]);
-    // screws up into the body (M3 x 20 with counterbore from below)
-    for (x = stand_boss_x) tv_place() translate([x, 0.5, stand_boss_z]) rotate([90, 0, 0]) {
-      cylinder(d = 3.4, h = 40);
-      translate([0, 0, 9]) cylinder(d = 6.5, h = 40);
-    }
-    // leg sockets, splayed outwards and fore/aft
-    for (p = leg_pts) leg_frame(p) translate([0, 0, -1]) cylinder(d = 8.4, h = 11);
-    // power cable channel at the back
-    translate([cable_hole[0] - 8, stand_bottom_y - 1, stand_z[1] - 1]) cube([16, 10, 30]);
-  }
-}
-// local +Z of children points up into the stand (socket axis); legs hang along -Z
-module leg_frame(p) {
-  translate([p[0], stand_bottom_y, p[1]])
-    rotate([p[1] > -40 ? -12 : 12, 0, 0]) rotate([0, 0, p[0] < W/2 ? -12 : 12]) rotate([-90, 0, 0]) children();
-}
-module linear_extrude_y(h, w, d) { // box w (x) x h (y) x d (z) with rounded footprint
-  rotate([90, 0, 0]) translate([0, 0, -h]) linear_extrude(h) rrect(w, d, 10);
-}
-
-// ---------------- Leg (x4) ----------------
-leg_len = 20;
-module leg() {
-  cylinder(d = 7.8, h = 9);                       // peg into the stand
-  translate([0, 0, -leg_len]) {
-    cylinder(d1 = 6, d2 = 11, h = leg_len);     // tapered leg
-    sphere(d = 6.4);                              // rounded toe
-  }
-  translate([0, 0, -0.01]) cylinder(d = 12, h = 1.2); // collar
-}
-
 // ---------------- Assembly preview ----------------
 module screen_dummy() {
-  color([0.08, 0.08, 0.1]) translate([gx0, gy0, -wall - module_t]) cube([glass_w, glass_h, module_t]);
+  color([0.08, 0.08, 0.1]) translate([gx0, gy0, -wall - module_t - 0.05]) cube([glass_w, glass_h, module_t]);
   // Pi 3B+ on standoffs (USB end to the right, HDMI/power edge up)
   color([0.1, 0.45, 0.2]) translate([gx0 + 17.4, gy1 - 60.36, board_back_z - pi_standoff - 1.6]) cube([85, 56, 1.6]);
   color([0.7, 0.7, 0.7]) translate([gx0 + 17.4 + 64, gy1 - 60.36 + 2, board_back_z - pi_standoff - 1.6 - 16.5]) cube([21 + 2, 52, 16.5]);
 }
-module assembly() {
-  translate([0, -stand_bottom_y + leg_len, 0]) {
-    tv_place() {
-      color([0.85, 0.55, 0.3]) bezel();
-      color([0.92, 0.88, 0.8]) body();
-      screen_dummy();
-      for (p = boss_pts) color("grey") translate([p[0], p[1], board_back_z - 3]) rotate([0, 0, p[0] < W/2 ? 0 : 180]) clamp();
-      color([0.25, 0.2, 0.18]) translate([panel_cx, knob_big_y, 2.4]) knob(knob_big_d);
-      color([0.25, 0.2, 0.18]) translate([panel_cx, knob_small_y, 2.4]) knob(knob_small_d);
-    }
-    color([0.6, 0.35, 0.2]) stand();
-    for (p = leg_pts) color([0.3, 0.2, 0.15]) leg_frame(p) leg();
+module tv_front_parts(explode = 0) {
+  tv_place() translate([0, 0, explode]) {
+    color([0.85, 0.55, 0.3]) bezel();
+    color([0.25, 0.2, 0.18]) translate([panel_cx, knob_big_y, 2.4 + explode * 0.4]) knob(knob_big_d);
+    color([0.25, 0.2, 0.18]) translate([panel_cx, knob_small_y, 2.4 + explode * 0.4]) knob(knob_small_d);
   }
+  tv_place() translate([0, 0, explode * 0.55]) screen_dummy();
+  tv_place() for (p = boss_pts) color("grey") translate([p[0], p[1], board_back_z - 3 + explode * 0.3]) rotate([0, 0, p[0] < W/2 ? 0 : 180]) clamp();
 }
-
-module exploded() {
-  translate([0, 120, 0]) {
-    translate([0, 0, 70]) {
-      color([0.85, 0.55, 0.3]) bezel();
-      color([0.25, 0.2, 0.18]) translate([panel_cx, knob_big_y, 30]) knob(knob_big_d);
-      color([0.25, 0.2, 0.18]) translate([panel_cx, knob_small_y, 30]) knob(knob_small_d);
-    }
-    translate([0, 0, 40]) screen_dummy();
-    for (p = boss_pts) color("grey") translate([p[0], p[1], board_back_z - 3 + 22]) rotate([0, 0, p[0] < W/2 ? 0 : 180]) clamp();
+module assembly() {
+  translate([0, -base_y, 0]) {
+    tv_front_parts();
     color([0.92, 0.88, 0.8]) body();
   }
-  translate([0, -stand_bottom_y - 10, 0]) {
-    color([0.6, 0.35, 0.2]) stand();
-    for (p = leg_pts) color([0.3, 0.2, 0.15]) translate([0, -25, 0]) leg_frame(p) leg();
+}
+module exploded() {
+  translate([0, -base_y, 0]) {
+    tv_front_parts(80);
+    color([0.92, 0.88, 0.8]) body();
   }
 }
 
 // ---------------- Print-ready orientations ----------------
-if (part == "bezel") rotate([180, 0, 0]) bezel();             // face down on the plate
-if (part == "body") translate([0, 0, wall + D]) body();       // standing on its back
+if (part == "bezel") rotate([180, 0, 0]) bezel();                                // face down
+if (part == "body") translate([0, 0, -wall]) rotate([180, 0, 0]) tv_unplace() body();  // front opening down
 if (part == "clamp") clamp();
 if (part == "knob_big") rotate([180, 0, 0]) translate([0, 0, -knob_big_d * 0.42 - 2]) knob(knob_big_d);     // cap down
 if (part == "knob_small") rotate([180, 0, 0]) translate([0, 0, -knob_small_d * 0.42 - 2]) knob(knob_small_d);
-if (part == "stand") rotate([90, 0, 0]) translate([0, -stand_bottom_y, 0]) stand();   // flat base down
-if (part == "leg") rotate([180, 0, 0]) translate([0, 0, -9]) leg(); // peg down
-if (part == "assembly") rotate([90, 0, 0]) assembly();   // Y-up model shown Z-up
+if (part == "assembly") rotate([90, 0, 0]) assembly();     // Y-up model shown Z-up
 if (part == "exploded") rotate([90, 0, 0]) exploded();
