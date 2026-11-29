@@ -2,7 +2,7 @@
 
 A touch-first Spotify remote for a small Raspberry Pi touchscreen. It shows a spinning record for whatever is playing and controls a Spotify Connect speaker over Wi-Fi; the Pi itself plays no audio.
 
-This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOriginalIGN/spotify-pi-kiosk), redesigned for a **5" 800×480** screen and updated for Spotify's 2026 Web API changes. See [What's different in this fork](#whats-different-in-this-fork).
+This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOriginalIGN/spotify-pi-kiosk), redesigned for a **5" touchscreen** and updated for Spotify's 2026 Web API changes. See [What's different in this fork](#whats-different-in-this-fork).
 
 ![Now playing: spinning record with the album as the label, the cover across the background, big controls and a volume bar](images/turntable.png)
 
@@ -56,7 +56,9 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 
 Built and tested with:
 - Raspberry Pi 3B+ (1 GB) running Raspberry Pi OS (64-bit, desktop)
-- 5" 800×480 HDMI capacitive touchscreen. Touch goes over USB, so use a **data** cable, not a charge-only one.
+- 5" 1024×600 HDMI capacitive touchscreen. Touch goes over USB, so use a **data** cable, not a charge-only one.
+
+The UI is laid out at 800×480 CSS pixels. On a 1024×600 screen, Chromium is started with `--force-device-scale-factor=1.25` so everything keeps its proportions and stays sharp. `update.sh` sets this; for an 800×480 screen run `KIOSK_SCALE=1 ~/spotify-pi-kiosk/update.sh` once.
 - A Spotify Connect speaker on the same Wi-Fi (a Lenco PlayLink 6)
 - Spotify Premium
 

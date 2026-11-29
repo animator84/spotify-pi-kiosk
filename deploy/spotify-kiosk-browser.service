@@ -7,7 +7,7 @@ Wants=graphical-session.target
 Type=simple
 Environment=XDG_RUNTIME_DIR=/run/user/@USER_UID@
 Environment=WAYLAND_DISPLAY=wayland-0
-ExecStart=/usr/bin/chromium --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --user-data-dir=@USER_HOME@/.config/spotify-kiosk-chromium --ozone-platform=wayland http://127.0.0.1:4928
+ExecStart=/usr/bin/chromium --force-device-scale-factor=1.25 --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --user-data-dir=@USER_HOME@/.config/spotify-kiosk-chromium --ozone-platform=wayland http://127.0.0.1:4928/?kiosk=1
 Restart=on-failure
 RestartSec=5s
 

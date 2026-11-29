@@ -13,7 +13,7 @@ for _ in $(seq 1 60); do
 done
 
 exec cage -s -- chromium \
-  --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
+  --force-device-scale-factor="${KIOSK_SCALE:-1.25}" --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
   --disable-pinch --overscroll-history-navigation=0 \
   --password-store=basic --ozone-platform=wayland \
   --user-data-dir="$HOME/.config/spotify-kiosk-chromium" \

@@ -36,6 +36,19 @@ if sudo visudo -cf "$TMP_RULE" >/dev/null; then
 fi
 rm -f "$TMP_RULE"
 
+# The UI is laid out for 800x480. On a 1024x600 screen, Chromium draws it
+# 1.25x larger so everything keeps its size and proportions (and stays sharp).
+# Override with KIOSK_SCALE=1 ./update.sh for an 800x480 screen.
+KIOSK_SCALE="${KIOSK_SCALE:-1.25}"
+UNIT="$HOME/.config/systemd/user/spotify-kiosk-browser.service"
+if [ -f "$UNIT" ]; then
+  echo "==> Screen scale ${KIOSK_SCALE}"
+  sed -i -E 's/ --force-device-scale-factor=[0-9.]+//' "$UNIT"
+  sed -i "s|/usr/bin/chromium |/usr/bin/chromium --force-device-scale-factor=${KIOSK_SCALE} |" "$UNIT"
+  sed -i -E 's|http://127\.0\.0\.1:4928/?$|http://127.0.0.1:4928/?kiosk=1|' "$UNIT"
+  systemctl --user daemon-reload
+fi
+
 echo "==> Restarting"
 sudo systemctl restart spotify-kiosk.service
 if [ -f "$HOME/.spotify-kiosk-lean" ]; then
