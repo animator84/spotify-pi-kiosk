@@ -79,7 +79,8 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 
 Built and tested with (links marked 🔗 are affiliate links: buying through them supports this project at no extra cost to you):
 - 🔗 [Raspberry Pi 3B+](https://s.click.aliexpress.com/e/_c3J6HRqz) (1 GB) running Raspberry Pi OS (64-bit, desktop). A 🔗 [Raspberry Pi 4](https://s.click.aliexpress.com/e/_c3IVMuoH) works too and is quicker; note it has micro-HDMI and USB-C ports, and the case was measured around the 3B+.
-- 🔗 [5" 1024×600 HDMI capacitive touchscreen](https://s.click.aliexpress.com/e/_c3SNFDDx) ("5inch LCD Display-D"). Touch goes over USB, so use a **data** cable, not a charge-only one.
+- 🔗 [5" 1024×600 HDMI capacitive touchscreen](https://s.click.aliexpress.com/e/_c4oh8tff) ("5inch LCD Display-D"), the one the case is made for. Touch goes over USB, so use a **data** cable, not a charge-only one.
+  - No 3D printer? 🔗 [This 5" screen](https://s.click.aliexpress.com/e/_c3SNFDDx) is the recommended alternative.
 - A Spotify Connect speaker on the same Wi-Fi (a Lenco PlayLink 6)
 - Spotify Premium
 - Optional: the 3D-printed [vintage-TV case](#case)

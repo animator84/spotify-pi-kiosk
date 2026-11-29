@@ -1,7 +1,7 @@
 # Vintage-TV case
 
 A 1950s/60s-style TV case for the Pi 3B+ mounted on the back of the 5" 1024×600
-["5inch LCD Display-D" touchscreen](https://s.click.aliexpress.com/e/_c3SNFDDx) (affiliate link). One-piece body with a triangular (wedge) side
+["5inch LCD Display-D" touchscreen](https://s.click.aliexpress.com/e/_c4oh8tff) (affiliate link). One-piece body with a triangular (wedge) side
 profile that tilts the screen back 15°, no legs.
 
 ![Front](images/front.png)
