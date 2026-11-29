@@ -20,8 +20,8 @@ const NUMBERS = [
   ["abc", "lang", "space", "search"]
 ];
 
-const SUGGEST_DELAY_MS = 700;
-const SUGGEST_MIN_CHARS = 2;
+const SUGGEST_DELAY_MS = 900;
+const SUGGEST_MIN_CHARS = 3;
 
 export function SearchScreen({ query, setQuery, onSubmit, onClose, fetchSuggestions }) {
   const [numbers, setNumbers] = useState(false);

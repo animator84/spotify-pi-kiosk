@@ -38,6 +38,10 @@ import { usePressFeedback } from "./pressFeedback.js";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
+// Screen dimmed while playing / black while paused: nobody is looking, so ask
+// Spotify much less often. A tap refreshes straight away.
+const REFRESH_DIMMED_MS = 30000;
+const REFRESH_BLACK_MS = 300000;
 const PROGRESS_DRIFT_MS = 2500;
 const BROWSE_TIMEOUT_MS = 30000;
 const NOW_FOCUS_TIMEOUT_MS = 15000;
@@ -108,6 +112,7 @@ function App() {
   const wakeTimerRef = useRef(null);
   const showWakeShield = dimmed || blackedOut || wakeHold;
 
+
   const cancelScheduledRefreshes = useCallback(() => {
     refreshTimersRef.current.forEach((timer) => clearTimeout(timer));
     refreshTimersRef.current = [];
@@ -129,6 +134,10 @@ function App() {
       clearError();
     } catch (apiError) {
       if (requestId !== playerRefreshId.current) return;
+      // Background checks shouldn't pop up rate-limit messages on an idle
+      // screen; the screen keeps showing the last known state, and anything
+      // you tap still reports the wait.
+      if (/rate limit/i.test(apiError.message || "")) return;
       showError(apiError.message);
     }
   }, [clearError, isDemo, showError]);
@@ -176,13 +185,24 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  const pollMs = blackedOut
+    ? REFRESH_BLACK_MS
+    : dimmed
+      ? REFRESH_DIMMED_MS
+      : isPlaying ? REFRESH_PLAYING_MS : REFRESH_IDLE_MS;
   useEffect(() => {
-    const interval = setInterval(
-      refreshPlayer,
-      isPlaying ? REFRESH_PLAYING_MS : REFRESH_IDLE_MS
-    );
+    const interval = setInterval(refreshPlayer, pollMs);
     return () => clearInterval(interval);
-  }, [isPlaying, refreshPlayer]);
+  }, [pollMs, refreshPlayer]);
+
+  // Coming back from dimmed/black: catch up immediately.
+  const wasAsleep = useRef(false);
+  useEffect(() => {
+    const asleep = dimmed || blackedOut;
+    if (wasAsleep.current && !asleep) refreshPlayer();
+    wasAsleep.current = asleep;
+  }, [dimmed, blackedOut, refreshPlayer]);
+
 
   useEffect(() => {
     if (isDemo) return undefined;

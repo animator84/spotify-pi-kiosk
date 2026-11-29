@@ -489,7 +489,20 @@ export class SpotifyClient {
     });
   }
 
+  // The home screen (playlists, recently played, top tracks/artists) changes
+  // slowly, so it is kept for 10 minutes. Browser restarts and screen
+  // changes then cost no Spotify requests.
   async browseHome() {
+    const HOME_TTL_MS = 10 * 60 * 1000;
+    if (this.homeCache && Date.now() - this.homeCache.at < HOME_TTL_MS) {
+      return this.homeCache.data;
+    }
+    const data = await this.fetchHome();
+    this.homeCache = { at: Date.now(), data };
+    return data;
+  }
+
+  async fetchHome() {
     const [playlists, recent, topTracks, topArtists] = await Promise.all([
       this.request("/me/playlists?limit=20"),
       this.request("/me/player/recently-played?limit=12"),
