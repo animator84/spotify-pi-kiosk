@@ -38,8 +38,12 @@ there, turn on tree supports.
 
 ## Hardware
 
-- 8× M3×8 screws: 4 for the clamps, 4 to join the face to the body (2 top, 2 bottom).
-  They thread straight into the printed 2.6 mm holes; heat-set inserts are optional.
+- 4× M3×8 countersunk (flat-head) screws for the clamps.
+- 2× M3×8 button- or socket-head screws for the top of the body.
+- 2× M3×12 button- or socket-head screws for the base. The base is thicker, so
+  shorter screws would only catch about 2 mm of thread.
+- All of them are ordinary M3 machine screws that thread straight into the printed
+  2.6 mm holes. Heat-set inserts are optional.
 - Optional: four 10 mm stick-on rubber feet (there are shallow recesses for them).
 - A little glue for the knobs if they're loose.
 
@@ -53,7 +57,7 @@ there, turn on tree supports.
    corners of the screen's circuit board. Snug, not tight.
 4. Connect the HDMI cable (it loops in the space above the screen) and the USB cable
    from the Pi to the screen's touch port (it loops in the space on the right).
-5. Slide the body over the back and fit the 4 M3×8 screws through the top and the base.
+5. Slide the body over the back and fit the screws: M3×8 in the top, M3×12 in the base.
 6. Feed the power cable down through the opening in the top and plug it into the Pi.
 7. Press in the knobs.
 
