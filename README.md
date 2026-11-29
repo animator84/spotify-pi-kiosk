@@ -31,6 +31,7 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 - A vinyl record spinning at 33⅓ rpm, with the album cover as its label and a tonearm that swings on and off with play/pause.
 - The cover fills the background, fading to near-black behind the controls. The accent colour and the ring around the record are taken from each cover.
 - A big record beside a control column that is always on screen: search, library, device and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
+- Drag or tap the progress bar to jump to any point in the song. It has a tall touch area, so it's easy to grab.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
 - **Plays wherever your music is.** The controls follow whichever device your account is playing on: your speaker, your computer or a phone. When nothing is playing, they go to the speaker you set up. The device's name is shown under the artist, and turns amber when it isn't your speaker.
 - **Play on.** Tap the device button (or the device name) to see every Spotify Connect device and move the music to one with a tap.

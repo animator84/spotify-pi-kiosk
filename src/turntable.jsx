@@ -45,7 +45,6 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
   const isPlaying = Boolean(player?.is_playing);
   const shuffleOn = Boolean(player?.shuffle_state);
   const duration = item?.duration_ms || 0;
-  const pct = duration ? Math.min(100, (progress / duration) * 100) : 0;
   const art = pickImage(item?.album?.images || item?.images);
   const colors = useCoverColors(art?.url);
   const artist = item?.artists?.map((a) => a.name).join(", ") || item?.show?.name || "";
@@ -115,6 +114,50 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
       return next;
     });
   };
+
+  // Seek: drag (or tap) the progress bar. The thumb and time follow the
+  // finger; the new position is sent once, when the finger lifts.
+  const seekRef = useRef(null);
+  const seeking = useRef(false);
+  const [seekMs, setSeekMs] = useState(null);
+  const [isSeeking, setIsSeeking] = useState(false);
+  const seekHold = useRef(null);
+  const msFromPointer = (event) => {
+    const rect = seekRef.current.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    return Math.round(ratio * duration);
+  };
+  const onSeekDown = (event) => {
+    if (!duration) return;
+    event.preventDefault();
+    seeking.current = true;
+    setIsSeeking(true);
+    clearTimeout(seekHold.current);
+    try { seekRef.current.setPointerCapture(event.pointerId); } catch (_error) {}
+    setSeekMs(msFromPointer(event));
+  };
+  const onSeekMove = (event) => {
+    if (seeking.current) setSeekMs(msFromPointer(event));
+  };
+  const onSeekUp = (event) => {
+    if (!seeking.current) return;
+    seeking.current = false;
+    setIsSeeking(false);
+    const value = msFromPointer(event);
+    setSeekMs(value);
+    onCommand("/api/player/seek", { positionMs: value });
+    // Keep showing the new spot briefly so a slow refresh can't make it jump back.
+    seekHold.current = setTimeout(() => setSeekMs(null), 1500);
+  };
+  const onSeekCancel = () => {
+    seeking.current = false;
+    setIsSeeking(false);
+    setSeekMs(null);
+  };
+  useEffect(() => () => clearTimeout(seekHold.current), []);
+  useEffect(() => setSeekMs(null), [item?.id]);
+  const shownMs = seekMs ?? progress;
+  const shownPct = duration ? Math.min(100, (shownMs / duration) * 100) : 0;
 
   const togglePlay = () =>
     isPlaying
@@ -196,12 +239,28 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
         </div>
 
         <div className="ttProgress">
-          <div className="ttTrack">
-            <div className="ttFill" style={{ width: `${pct}%` }} />
-            <div className="ttThumb" style={{ left: `${pct}%` }} />
+          <div
+            ref={seekRef}
+            className={`ttSeek ${isSeeking ? "is-dragging" : ""}`}
+            role="slider"
+            tabIndex={0}
+            aria-label="Song position"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration / 1000)}
+            aria-valuenow={Math.round(shownMs / 1000)}
+            aria-valuetext={formatMs(shownMs)}
+            onPointerDown={onSeekDown}
+            onPointerMove={onSeekMove}
+            onPointerUp={onSeekUp}
+            onPointerCancel={onSeekCancel}
+          >
+            <div className="ttTrack">
+              <div className="ttFill" style={{ width: `${shownPct}%` }} />
+              <div className="ttThumb" style={{ left: `${shownPct}%` }} />
+            </div>
           </div>
           <div className="ttTimes">
-            <span>{formatMs(progress)}</span>
+            <span>{formatMs(shownMs)}</span>
             <span>{formatMs(duration)}</span>
           </div>
         </div>

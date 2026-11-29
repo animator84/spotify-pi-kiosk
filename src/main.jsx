@@ -2028,7 +2028,7 @@ function nextRepeat(state) {
 }
 
 function shouldOpenNowPlaying(url) {
-  return url.includes("/play") && !url.includes("/pause");
+  return url.endsWith("/player/play");
 }
 
 function localPlayerRefreshDelays(payload) {
@@ -2117,7 +2117,7 @@ function applyPlayerOptimistic(player, url, body) {
     next.is_playing = false;
     return next;
   }
-  if (url.includes("/play") && !url.includes("/pause")) {
+  if (url.endsWith("/player/play")) {
     next.is_playing = true;
     return next;
   }
@@ -2149,11 +2149,11 @@ function safeVolumePercent(value) {
 function demoCommand(current, url, body) {
   const base = { ...demoPlayer(), ...current };
   if (url.includes("/pause")) return { ...base, is_playing: false };
-  if (url.includes("/play") && body?.uri) {
+  if (url.endsWith("/player/play") && body?.uri) {
     const track = findDemoTrackByUri(body.uri);
     return { ...base, item: track, is_playing: true };
   }
-  if (url.includes("/play") && !url.includes("/pause")) return { ...base, is_playing: true };
+  if (url.endsWith("/player/play")) return { ...base, is_playing: true };
   if (url.includes("/shuffle")) return { ...base, shuffle_state: Boolean(body?.state) };
   if (url.includes("/repeat")) {
     return { ...base, repeat_state: body?.state || nextRepeat(base.repeat_state || "off") };

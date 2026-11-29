@@ -217,7 +217,11 @@
   text-overflow: ellipsis;
 }
 
-.ttProgress { display: flex; flex-direction: column; gap: 8px; }
+.ttProgress { display: flex; flex-direction: column; gap: 0; }
+/* A tall invisible touch strip around the thin bar, so it's easy to grab. */
+.ttSeek { padding: 17px 0; margin: -17px 0 -9px; touch-action: none; cursor: pointer; }
+.ttSeek .ttThumb { transition: transform 120ms ease; }
+.ttSeek.is-dragging .ttThumb { transform: scale(1.25); }
 .ttTrack { position: relative; height: 10px; border-radius: 5px; background: #2e2a26; }
 .ttFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--tt-accent); }
 .ttThumb {
