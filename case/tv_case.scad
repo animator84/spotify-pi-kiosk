@@ -70,7 +70,8 @@ knob_small_y = 53; knob_small_d = 16;
 // bezel <-> body screws (M3, through top and bottom walls into lip blocks)
 lip_depth = 9;
 lip_t = 2.2;
-lip_clear = 0.3;
+lip_clear = 0.8;     // gap each side between the lip and the body's inside wall (was 0.3: too tight)
+lip_lead = 1.0;      // chamfer on the back edge of the lip so the body slides on easily
 join_x = [36, W - 36];          // bottom screws
 join_x_top = [84, W - 36];      // top screws (clear of the cable opening)
 join_z = -(wall + 4.5);
@@ -93,13 +94,24 @@ module bezel() {
       // front plate
       translate([0, 0, -wall]) linear_extrude(wall) outline();
       // lip that slides inside the body
-      translate([0, 0, -wall - lip_depth]) linear_extrude(lip_depth)
-        difference() { outline(body_wall + lip_clear); outline(body_wall + lip_clear + lip_t); }
+      difference() {
+        union() {
+          translate([0, 0, -wall - lip_depth + lip_lead]) linear_extrude(lip_depth - lip_lead)
+            outline(body_wall + lip_clear);
+          // lead-in: the last 1 mm narrows by 0.8 mm each side
+          hull() {
+            translate([0, 0, -wall - lip_depth + lip_lead - 0.01]) linear_extrude(0.01) outline(body_wall + lip_clear);
+            translate([0, 0, -wall - lip_depth]) linear_extrude(0.01) outline(body_wall + lip_clear + 0.8);
+          }
+        }
+        translate([0, 0, -wall - lip_depth - 1]) linear_extrude(lip_depth + 2)
+          outline(body_wall + lip_clear + lip_t);
+      }
       // lip screw blocks (top and bottom)
       // (the bottom ones are kept short so they stay well clear of the glass)
       for (top = [0, 1]) for (x = top ? join_x_top : join_x)
-        translate([x - 5, top ? H - body_wall - lip_clear - 7 : body_wall + lip_clear, -wall - lip_depth])
-          cube([10, top ? 7 : 5, lip_depth]);
+        translate([x - 5, top ? H - body_wall - lip_clear - 7 : body_wall + lip_clear, -wall - lip_depth + lip_lead])
+          cube([10, top ? 7 : 5, lip_depth - lip_lead]);
       // clamp bosses
       for (p = boss_pts) translate([p[0], p[1], board_back_z + 0.3])
         cylinder(d = boss_d, h = -(board_back_z + 0.3) - wall + 0.01);

@@ -69,6 +69,7 @@ parts are at the top of the file:
 - `act_top`: the black border above the pixels (3.2 mm, estimated from a photo).
   This decides where the window sits.
 - `glass_h` / `glass_h_max`: the drawing gives both 75.65 and 77.93 mm.
+- `lip_clear`: the gap on each side between the bezel's lip and the inside of the body (0.8 mm). If the body is tight or loose on your printer, change this and reprint only the bezel. The lip's tip also has a 1 mm chamfer so the body slides on easily.
 - `pi_standoff`: the standoff height between the screen board and the Pi (11 mm assumed).
 - `gap_top`, `gap_right`: the cable space.
 - `top_hole`: the size and position of the cable opening in the top.
