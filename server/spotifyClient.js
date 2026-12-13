@@ -15,10 +15,6 @@ const DEVICE_LOOKUP_ATTEMPTS = 5;
 const DEVICE_LOOKUP_DELAY_MS = 400;
 // How long the last-seen playing device is trusted for commands.
 const ACTIVE_DEVICE_TTL_MS = 10 * 60 * 1000;
-// After a status check finds no speaker on this account, don't look again on
-// every poll: accounts that have never used the speaker can't see it, and
-// asking each poll burns the app's shared Spotify rate limit.
-const DEVICE_MISS_TTL_MS = 2 * 60 * 1000;
 
 export class SpotifyError extends Error {
   constructor(message, response, body) {
@@ -96,7 +92,6 @@ export class SpotifyClient {
   clearUserCaches() {
     this.homeCache = null;
     this.lastPlayback = null;
-    this.deviceMissAt = 0;
     this.contextLabelCache.clear();
     this.trackSavedCache.clear();
   }
@@ -207,10 +202,8 @@ export class SpotifyClient {
     let deviceId = await this.resolveDeviceId();
     let state = await this.requestPlayerState(deviceId);
     this.rememberPlayback(state);
-    if (state === null && Date.now() - (this.deviceMissAt || 0) > DEVICE_MISS_TTL_MS) {
-      // One quick look only: this runs on every poll.
-      const device = await this.getTargetDevice({ allowWake: false, attempts: 1, checkState: false });
-      if (!device?.id) this.deviceMissAt = Date.now();
+    if (state === null) {
+      const device = await this.getTargetDevice({ allowWake: false });
       const nextId = device?.id || null;
       if (nextId && nextId !== deviceId) {
         deviceId = nextId;
@@ -234,9 +227,7 @@ export class SpotifyClient {
   async resolveDeviceId() {
     const cached = await this.readDeviceCache();
     if (cached?.id) return cached.id;
-    if (Date.now() - (this.deviceMissAt || 0) < DEVICE_MISS_TTL_MS) return null;
-    const device = await this.getTargetDevice({ allowWake: false, attempts: 1, checkState: false });
-    if (!device?.id) this.deviceMissAt = Date.now();
+    const device = await this.getTargetDevice({ allowWake: false });
     return device?.id || null;
   }
 
@@ -437,37 +428,27 @@ export class SpotifyClient {
     return { id: device.id, name: device.name, type: device.type };
   }
 
-  async getTargetDevice({
-    allowWake = true,
-    attempts = DEVICE_LOOKUP_ATTEMPTS,
-    checkState = true
-  } = {}) {
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
+  async getTargetDevice({ allowWake = true } = {}) {
+    for (let attempt = 0; attempt < DEVICE_LOOKUP_ATTEMPTS; attempt += 1) {
       const data = await this.getDevices();
       const device = pickDevice(data?.devices, this.config.deviceName);
       if (device?.id) {
-        this.deviceMissAt = 0;
         await this.saveDeviceCache(device);
         return device;
       }
-      if (attempt < attempts - 1) {
+      if (attempt < DEVICE_LOOKUP_ATTEMPTS - 1) {
         await sleep(DEVICE_LOOKUP_DELAY_MS);
       }
     }
 
-    // Read the raw player state here, not getState(): getState() calls back
-    // into this method, and for an account that can't see the speaker the
-    // two kept calling each other until Spotify rate-limited the app.
-    if (checkState) {
-      const state = await this.requestPlayerState(null);
-      const fromState = pickDevice(
-        state?.device ? [state.device] : [],
-        this.config.deviceName
-      );
-      if (fromState?.id) {
-        await this.saveDeviceCache(fromState);
-        return fromState;
-      }
+    const state = await this.getState();
+    const fromState = pickDevice(
+      state?.device ? [state.device] : [],
+      this.config.deviceName
+    );
+    if (fromState?.id) {
+      await this.saveDeviceCache(fromState);
+      return fromState;
     }
 
     const cached = await this.readDeviceCache();
@@ -525,47 +506,31 @@ export class SpotifyClient {
     }
   }
 
-  // The speaker's id is kept per profile: each Spotify account sees its
-  // own device list, so one account's cached id is wrong for another.
-  async profileKey() {
-    if (!this.tokenStore.active) return "default";
-    return (await this.tokenStore.active())?.id || "default";
-  }
-
-  async readDeviceCacheFile() {
+  async readDeviceCache() {
+    if (!this.config.deviceCachePath) return null;
     try {
       const body = await fs.readFile(this.config.deviceCachePath, "utf8");
       const cached = JSON.parse(body);
-      // Older files held one device for whichever account saved it; ignore.
-      return cached?.byProfile ? cached : { byProfile: {} };
+      return cached?.id ? cached : null;
     } catch (error) {
-      if (error.code === "ENOENT") return { byProfile: {} };
+      if (error.code === "ENOENT") return null;
       throw error;
     }
   }
 
-  async readDeviceCache() {
-    if (!this.config.deviceCachePath) return null;
-    const file = await this.readDeviceCacheFile();
-    const cached = file.byProfile[await this.profileKey()];
-    return cached?.id ? cached : null;
-  }
-
   async saveDeviceCache(device) {
     if (!this.config.deviceCachePath || !device?.id) return;
-    const file = await this.readDeviceCacheFile();
-    file.byProfile[await this.profileKey()] = {
-      id: device.id,
-      name: device.name,
-      saved_at: Date.now()
-    };
     await fs.mkdir(path.dirname(this.config.deviceCachePath), {
       recursive: true,
       mode: 0o700
     });
     await fs.writeFile(
       this.config.deviceCachePath,
-      JSON.stringify(file, null, 2),
+      JSON.stringify(
+        { id: device.id, name: device.name, saved_at: Date.now() },
+        null,
+        2
+      ),
       { mode: 0o600 }
     );
   }
