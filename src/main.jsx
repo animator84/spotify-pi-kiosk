@@ -79,7 +79,7 @@ function App() {
   const [detailStack, setDetailStack] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { error, showError, clearError } = useErrorToast();
+  const { error, showError, clearError, dismissError } = useErrorToast();
   const [lastInteraction, setLastInteraction] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
   const playerRefreshId = useRef(0);
@@ -783,7 +783,7 @@ function App() {
 
       {!config?.configured ? <SetupPanel envFile={config?.envFile} /> : null}
       {config?.configured && !config?.authenticated ? <LoginPanel /> : null}
-      {error ? <Toast message={error} onDismiss={clearError} /> : null}
+      {error ? <Toast message={error} onDismiss={dismissError} /> : null}
       {loading ? <Loader2 className="spinner" size={20} /> : null}
 
       <div className="pageStack">
@@ -950,7 +950,24 @@ function useErrorToast() {
   const dismissTimer = useRef(null);
   const lastShownRef = useRef({ message: "", at: 0 });
 
+  // Called after any request that worked. A message that only just appeared
+  // stays up long enough to read (the status check runs within a second of
+  // most taps, so clearing straight away hid messages almost instantly).
   const clearError = useCallback(() => {
+    const { message, at } = lastShownRef.current;
+    if (!message) return;
+    const minimum = isHintMessage(message) ? 15000 : 6000;
+    const left = minimum - (Date.now() - at);
+    clearTimeout(dismissTimer.current);
+    if (left <= 0) {
+      setError("");
+      return;
+    }
+    dismissTimer.current = setTimeout(() => setError(""), left);
+  }, []);
+
+  // The X button: the person has read it, so close now.
+  const dismissError = useCallback(() => {
     clearTimeout(dismissTimer.current);
     setError("");
   }, []);
@@ -972,7 +989,7 @@ function useErrorToast() {
 
   useEffect(() => () => clearTimeout(dismissTimer.current), []);
 
-  return { error, showError, clearError };
+  return { error, showError, clearError, dismissError };
 }
 
 function PageLayer({ transition, children }) {
