@@ -168,7 +168,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
 
   return (
     <section
-      className={`tt ${isPlaying ? "is-playing" : ""} ${art ? "has-art" : ""}`}
+      className={`tt ${isPlaying ? "is-playing" : ""} ${art ? "has-art" : ""} ${lyricsOpen && lyrics ? "is-lyrics" : ""}`}
       style={{
         "--tt-accent": colors.accent,
         "--tt-on-accent": colors.onAccent,
