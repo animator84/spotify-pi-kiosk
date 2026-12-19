@@ -8,6 +8,7 @@ import { config, spotifyScopes } from "./config.js";
 import { EventBus } from "./eventBus.js";
 import { SpotifyClient, SpotifyError, spotifyErrorMessage } from "./spotifyClient.js";
 import { MAX_PROFILES, ProfileStore } from "./profileStore.js";
+import { LyricsService } from "./lyrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -19,6 +20,7 @@ const tokenStore = new ProfileStore(
   config.tokenStorePath
 );
 const spotify = new SpotifyClient({ config: config.spotify, tokenStore });
+const lyricsService = new LyricsService({ cachePath: path.join(path.dirname(config.tokenStorePath), "lyrics-cache.json") });
 const authStates = new Map(); // state -> "login" or "add"
 
 
@@ -179,6 +181,22 @@ app.get("/api/player/queue", route(async () => {
 }));
 app.put("/api/player/transfer-to-device", route(async () => spotify.transferToDevice()));
 app.put("/api/player/transfer-to-pi", route(async () => spotify.transferToDevice()));
+// Lyrics for the playing song (LRCLIB). Answers { lyrics: null } when none are found.
+app.get("/api/lyrics", async (req, res) => {
+  try {
+    const lyrics = await lyricsService.get({
+      id: String(req.query.id || ""),
+      track: String(req.query.track || ""),
+      artist: String(req.query.artist || ""),
+      album: String(req.query.album || ""),
+      durationMs: Number(req.query.duration) || 0
+    });
+    res.json({ lyrics });
+  } catch (error) {
+    res.json({ lyrics: null, error: error.message });
+  }
+});
+
 app.get("/api/devices", route(async () => ({ devices: await spotify.listDevices() })));
 app.post("/api/devices/transfer", route(async (req) => spotify.transferTo(String(req.body?.id || "")), true));
 app.put("/api/player/play", route(async (req) => spotify.play(req.body || {}), true));

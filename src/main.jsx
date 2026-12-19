@@ -44,6 +44,7 @@ import {
 } from "./profiles.jsx";
 import "./profiles.css";
 import { DevicePicker, demoDevices } from "./devicePicker.jsx";
+import { demoLyrics } from "./lyrics.jsx";
 
 const REFRESH_PLAYING_MS = 15000;
 const REFRESH_IDLE_MS = 30000;
@@ -87,6 +88,30 @@ function App() {
   const wasPlayingRef = useRef(false);
 
   const item = player?.item || null;
+
+  // Lyrics for the playing song (one lookup per track; the server caches them).
+  const lyricsKey = item?.id || item?.uri || "";
+  useEffect(() => {
+    if (isDemo) return undefined;
+    setLyrics(null);
+    if (!lyricsKey || !item?.name) return undefined;
+    let cancelled = false;
+    const params = new URLSearchParams({
+      id: lyricsKey,
+      track: item.name,
+      artist: item.artists?.[0]?.name || item.show?.name || "",
+      album: item.album?.name || "",
+      duration: String(item.duration_ms || 0)
+    });
+    api(`/api/lyrics?${params}`)
+      .then((data) => {
+        const found = data?.lyrics;
+        if (!cancelled && (found?.synced?.length || found?.plain)) setLyrics(found);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lyricsKey, isDemo]);
   const albumImage = largestImage(item?.album?.images || item?.images || []);
   const artistImage = largestImage(item?.artists?.[0]?.images || []);
   const backdropImage = artistImage || albumImage;
@@ -126,6 +151,9 @@ function App() {
   const [profileScreen, setProfileScreen] = useState(null); // null | "who" | "add"
   const [switchingId, setSwitchingId] = useState(null);
   const [devicesOpen, setDevicesOpen] = useState(false);
+  const demoLyricsData = useMemo(() => (isDemo ? demoLyrics(new URLSearchParams(window.location.search).get("lyrics") || "synced") : null), [isDemo]);
+  const [lyrics, setLyrics] = useState(null);
+  const [lyricsOpen, setLyricsOpen] = useState(() => new URLSearchParams(window.location.search).get("lyricsOpen") === "1");
   const [devices, setDevices] = useState([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [movingTo, setMovingTo] = useState(null);
@@ -770,6 +798,9 @@ function App() {
               onLibrary={goHome}
               onDevices={openDevices}
               homeDeviceName={config?.deviceName}
+              lyrics={isDemo ? demoLyricsData : lyrics}
+              lyricsOpen={lyricsOpen}
+              onToggleLyrics={() => { interact(); setLyricsOpen((v) => !v); }}
             />
           </PageLayer>
         ) : null}

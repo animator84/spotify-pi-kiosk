@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Laptop,
   ListMusic,
+  MicVocal,
   Smartphone,
   Speaker,
   Tv,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCoverColors } from "./coverColors.js";
 import "./turntable.css";
+import { LyricsPanel } from "./lyrics.jsx";
 
 export function DeviceIcon({ type, size = 28 }) {
   const t = String(type || "").toLowerCase();
@@ -41,7 +43,7 @@ function pickImage(images) {
   return list.find((img) => (img.width || 0) >= 300) || list[list.length - 1] || null;
 }
 
-export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary, onDevices, homeDeviceName }) {
+export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary, onDevices, homeDeviceName, lyrics, lyricsOpen, onToggleLyrics }) {
   const isPlaying = Boolean(player?.is_playing);
   const shuffleOn = Boolean(player?.shuffle_state);
   const duration = item?.duration_ms || 0;
@@ -182,7 +184,21 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
         />
       ) : null}
       <div className="ttShade" aria-hidden="true" />
-      <div className="ttDeck">
+      <div className={`ttDeck ${lyricsOpen && lyrics ? "is-lyrics" : ""}`}>
+        {lyricsOpen && lyrics ? (
+          <LyricsPanel lyrics={lyrics} progress={progress} onSeek={(ms) => onCommand("/api/player/seek", { positionMs: ms })} />
+        ) : null}
+        {lyrics ? (
+          <button
+            type="button"
+            className={`lyButton ${lyricsOpen ? "is-on" : ""}`}
+            onClick={onToggleLyrics}
+            aria-pressed={Boolean(lyricsOpen)}
+          >
+            <MicVocal size={24} strokeWidth={2.2} />
+            <span>Lyrics</span>
+          </button>
+        ) : null}
         <div className="ttDeckInner">
         <div className="ttDiscShadow" />
         <div className="ttDisc">

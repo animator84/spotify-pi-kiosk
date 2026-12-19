@@ -114,6 +114,7 @@ A 3D-printable vintage-TV case for the Pi and screen, with a wedge base that til
 - A vinyl record spinning at 33⅓ rpm, with the album cover as its label and a tonearm that swings on and off with play/pause.
 - The cover fills the background, fading to near-black behind the controls. The accent colour and the ring around the record are taken from each cover.
 - A big record beside a control column that is always on screen: search, library, device and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
+- **Lyrics.** When a song has lyrics on [LRCLIB](https://lrclib.net), a Lyrics button appears on the record. Tap it and the lyrics scroll in time with the song (tap a line to jump there); untimed lyrics show as a list to scroll. Lookups are cached on the Pi, and nothing is shown when a song isn't found.
 - Drag or tap the progress bar to jump to any point in the song. It has a tall touch area, so it's easy to grab.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
 - **Plays wherever your music is.** The controls follow whichever device your account is playing on: your speaker, your computer or a phone. When nothing is playing, they go to the speaker you set up. The device's name is shown under the artist, and turns amber when it isn't your speaker.
