@@ -121,7 +121,6 @@ function App() {
   const progress = useProgress(player, now);
   const idleFor = Date.now() - lastInteraction;
   const blackedOut = !isPlaying && idleFor > BLACK_TIMEOUT_MS;
-  const dimmed = isPlaying && idleFor > DIM_TIMEOUT_MS;
   // While dimmed or black, the first touch only wakes the screen. The shield
   // stays up briefly after waking so that touch can't press what's underneath.
   usePressFeedback();
@@ -152,6 +151,10 @@ function App() {
   const [switchingId, setSwitchingId] = useState(null);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const demoLyricsData = useMemo(() => (isDemo ? demoLyrics(new URLSearchParams(window.location.search).get("lyrics") || "synced") : null), [isDemo]);
+  // Lyrics on screen: someone is reading along, so keep it bright. The
+  // spinning record on its own still dims after a minute.
+  const lyricsShowing = view === "now" && hasPlayback && lyricsOpen && Boolean(isDemo ? demoLyricsData : lyrics);
+  const dimmed = isPlaying && !lyricsShowing && idleFor > DIM_TIMEOUT_MS;
   const [lyrics, setLyrics] = useState(null);
   const [lyricsOpen, setLyricsOpen] = useState(() => new URLSearchParams(window.location.search).get("lyricsOpen") === "1");
   const [devices, setDevices] = useState([]);
