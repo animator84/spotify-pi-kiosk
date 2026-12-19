@@ -278,3 +278,19 @@ describe("following the device that is playing", () => {
     expect(devices.find((d) => d.is_active).id).toBe("pc");
   });
 });
+
+describe("speaker not linked to a profile", () => {
+  it("explains how to link the speaker, by profile name", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (String(url).includes("/me/player/devices")) return response({ devices: [{ id: "pc", name: "My PC", type: "Computer" }] });
+      return response(null, 204);
+    });
+    const store = memoryStore({ refresh_token: "r", access_token: "a", expires_at: Date.now() + 100000 });
+    store.active = async () => ({ id: "kid", name: "Child 1" });
+    const client = new SpotifyClient({ config: config(), tokenStore: store, fetchImpl });
+    await expect(client.play({ uri: "spotify:track:1" })).rejects.toMatchObject({
+      code: "SPEAKER_NOT_LINKED",
+      message: expect.stringContaining("isn't linked to Child 1's Spotify yet")
+    });
+  });
+});

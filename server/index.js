@@ -319,6 +319,7 @@ app.use((error, _req, res, _next) => {
   console.error(error);
   res.status(status).json({
     error: spotifyErrorMessage(error),
+    code: error.code || undefined,
     details: process.env.NODE_ENV === "development" ? error.body || null : null
   });
 });

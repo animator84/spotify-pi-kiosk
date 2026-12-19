@@ -931,9 +931,12 @@ function BlendImage({ src, imageKey, className = "", alt = "" }) {
   );
 }
 
+// "isn't linked to … Spotify yet" is a how-to, not a failure: calmer style.
+const isHintMessage = (message) => /isn.t linked to .*Spotify/.test(String(message || ""));
+
 function Toast({ message, onDismiss }) {
   return (
-    <div className="toast" role="alert">
+    <div className={`toast ${isHintMessage(message) ? "is-hint" : ""}`} role="alert">
       <span>{message}</span>
       <button type="button" className="toastDismiss" onClick={onDismiss} aria-label="Dismiss">
         <X size={16} />
@@ -964,7 +967,7 @@ function useErrorToast() {
     lastShownRef.current = { message, at: now };
     setError(message);
     clearTimeout(dismissTimer.current);
-    dismissTimer.current = setTimeout(() => setError(""), 8000);
+    dismissTimer.current = setTimeout(() => setError(""), isHintMessage(message) ? 25000 : 8000);
   }, []);
 
   useEffect(() => () => clearTimeout(dismissTimer.current), []);

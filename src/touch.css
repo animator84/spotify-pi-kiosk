@@ -243,3 +243,6 @@ a.is-pressed {
 
 /* No mouse on the Pi: hide the pointer (set when opened with ?kiosk=1). */
 html.is-kiosk, html.is-kiosk * { cursor: none !important; }
+
+/* Speaker-not-linked help: a dark card with an amber edge, larger text, stays up longer. */
+.toast.is-hint { background: rgba(28, 25, 22, 0.96); box-shadow: inset 4px 0 0 #f0a04b, 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 17px; line-height: 1.45; padding: 14px 16px 14px 20px; }

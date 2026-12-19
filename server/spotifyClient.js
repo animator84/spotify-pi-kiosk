@@ -6,7 +6,7 @@ import {
   parseSpotifyUri,
   readableContextType
 } from "./contextLabel.js";
-import { formatDeviceList, pickDevice } from "./deviceMatch.js";
+import { pickDevice } from "./deviceMatch.js";
 import { syncConnectAccessToken } from "./connectTokenSync.js";
 
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -29,7 +29,13 @@ export class SpotifyError extends Error {
   }
 }
 
+function isDeviceNotFound(error) {
+  return error instanceof SpotifyError && error.status === 404 &&
+    /device not found/i.test(error.body?.error?.message || error.message || "");
+}
+
 export function spotifyErrorMessage(error) {
+  if (error?.code === "SPEAKER_NOT_LINKED") return error.message;
   if (!(error instanceof SpotifyError)) {
     return error?.message || "Unexpected error";
   }
@@ -279,14 +285,31 @@ export class SpotifyClient {
       const device = await this.getTargetDevice({ allowWake: true });
       deviceId = device?.id || null;
     }
-    if (!deviceId) {
-      throw new SpotifyError(
-        `Spotify device not found: ${this.config.deviceName}`
-      );
-    }
+    if (!deviceId) throw await this.speakerNotLinkedError();
     const params = new URLSearchParams({ device_id: deviceId });
     const separator = path.includes("?") ? "&" : "?";
-    return this.request(`${path}${separator}${params}`, options);
+    try {
+      return await this.request(`${path}${separator}${params}`, options);
+    } catch (error) {
+      if (isDeviceNotFound(error)) throw await this.speakerNotLinkedError();
+      throw error;
+    }
+  }
+
+  // Spotify only lists a speaker for accounts that have connected to it from
+  // a Spotify app. Say what to do instead of "device not found".
+  async speakerNotLinkedError() {
+    const profile = this.tokenStore.active ? await this.tokenStore.active() : null;
+    const name = profile?.name && profile.name !== "Spotify account" ? profile.name : null;
+    const speaker = this.config.deviceName || "speaker";
+    const error = new SpotifyError(
+      name
+        ? `The ${speaker} isn't linked to ${name}'s Spotify yet. On a phone signed in to Spotify as ${name}, play any song and pick the ${speaker} once. Then try again here.`
+        : `The ${speaker} isn't linked to this Spotify account yet. On a phone signed in to this account, play any song in Spotify and pick the ${speaker} once. Then try again here.`
+    );
+    error.status = 404;
+    error.code = "SPEAKER_NOT_LINKED";
+    return error;
   }
 
   async withTrackSaved(state) {
@@ -487,12 +510,7 @@ export class SpotifyClient {
 
   async transferToDevice({ play = false } = {}) {
     let device = await this.getTargetDevice();
-    if (!device?.id) {
-      const listed = (await this.getDevices())?.devices || [];
-      throw new SpotifyError(
-        `Spotify device not found: ${this.config.deviceName}. Available: ${formatDeviceList(listed)}`
-      );
-    }
+    if (!device?.id) throw await this.speakerNotLinkedError();
 
     try {
       await this.request("/me/player", {
@@ -506,7 +524,7 @@ export class SpotifyClient {
         throw error;
       }
       device = await this.getTargetDevice({ allowWake: true });
-      if (!device?.id) throw error;
+      if (!device?.id) throw await this.speakerNotLinkedError();
       await this.request("/me/player", {
         method: "PUT",
         body: JSON.stringify({ device_ids: [device.id], play })

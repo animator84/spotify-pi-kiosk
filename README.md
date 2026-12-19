@@ -85,7 +85,7 @@ On the player, the **Add** card on "Who's listening?" shows the same steps (with
 
 **Good to know**
 - Each person signs in again about every six months, when Spotify expires their sign-in. Repeat step 2–3 for them; their profile is updated, not duplicated.
-- A speaker may only show up for an account that has used it before. If a new person can't see the speaker, have them pick it once from the Spotify app on their phone.
+- A Wi-Fi speaker only shows up for an account that has connected to it from a Spotify app. If a profile can't see it, the player says so and explains the fix: on a phone signed in as that person, play any song and pick the speaker once. Some speakers stay linked only to the last account that used them, so you may need to repeat this after switching back.
 - Profiles are stored in `data/profiles.json` (readable only by the service user). An existing single-account `tokens.json` is moved into the first profile automatically.
 
 ### Updating
