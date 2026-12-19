@@ -229,11 +229,13 @@ export class SpotifyClient {
     return this.withArtistImages(labeled);
   }
 
-  async requestPlayerState(deviceId) {
+  // Reads what the account is playing. (No device_id: Spotify's player-state
+  // endpoint doesn't need one, and a speaker id this account can't see made the
+  // status checks fail with a red "Device not found".)
+  async requestPlayerState(_deviceId) {
     const params = new URLSearchParams({
       additional_types: "track,episode"
     });
-    if (deviceId) params.set("device_id", deviceId);
     return this.request(`/me/player?${params}`);
   }
 
@@ -288,11 +290,18 @@ export class SpotifyClient {
     if (!deviceId) throw await this.speakerNotLinkedError();
     const params = new URLSearchParams({ device_id: deviceId });
     const separator = path.includes("?") ? "&" : "?";
+    return this.toSpeaker(() => this.request(`${path}${separator}${params}`, options));
+  }
+
+  // Runs a request aimed at the speaker. If this account can't reach it
+  // ("Device not found"), forget the saved id and explain how to link it.
+  async toSpeaker(send) {
     try {
-      return await this.request(`${path}${separator}${params}`, options);
+      return await send();
     } catch (error) {
-      if (isDeviceNotFound(error)) throw await this.speakerNotLinkedError();
-      throw error;
+      if (!isDeviceNotFound(error)) throw error;
+      await this.forgetDeviceCache();
+      throw await this.speakerNotLinkedError();
     }
   }
 
@@ -450,10 +459,15 @@ export class SpotifyClient {
     const devices = (await this.getDevices())?.devices || [];
     const device = devices.find((d) => d.id === id);
     if (!device) throw new SpotifyError("That device isn't available any more. Open Spotify on it and try again.");
-    await this.request("/me/player", {
-      method: "PUT",
-      body: JSON.stringify({ device_ids: [device.id], play: true })
-    });
+    try {
+      await this.request("/me/player", {
+        method: "PUT",
+        body: JSON.stringify({ device_ids: [device.id], play: true })
+      });
+    } catch (error) {
+      if (isDeviceNotFound(error)) throw new SpotifyError(`${device.name} didn't answer. Open Spotify on it (or pick it once from a phone signed in to this account) and try again.`);
+      throw error;
+    }
     this.lastPlayback = { device: { ...device, is_active: true }, at: Date.now() };
     const home = pickDevice([device], this.config.deviceName);
     if (home?.id) await this.saveDeviceCache(home);
@@ -523,12 +537,14 @@ export class SpotifyClient {
       if (!(error instanceof SpotifyError) || error.status !== 404) {
         throw error;
       }
+      await this.forgetDeviceCache();
       device = await this.getTargetDevice({ allowWake: true });
       if (!device?.id) throw await this.speakerNotLinkedError();
-      await this.request("/me/player", {
+      const retry = device;
+      await this.toSpeaker(() => this.request("/me/player", {
         method: "PUT",
-        body: JSON.stringify({ device_ids: [device.id], play })
-      });
+        body: JSON.stringify({ device_ids: [retry.id], play })
+      }));
       await this.saveDeviceCache(device);
       return device;
     }
@@ -567,6 +583,19 @@ export class SpotifyClient {
     const file = await this.readDeviceCacheFile();
     const cached = file.byProfile[await this.profileKey()];
     return cached?.id ? cached : null;
+  }
+
+  async forgetDeviceCache() {
+    if (!this.config.deviceCachePath) return;
+    const file = await this.readDeviceCacheFile();
+    const key = await this.profileKey();
+    if (!file.byProfile[key]) return;
+    delete file.byProfile[key];
+    try {
+      await fs.writeFile(this.config.deviceCachePath, JSON.stringify(file, null, 2), { mode: 0o600 });
+    } catch (_error) {
+      // best effort
+    }
   }
 
   async saveDeviceCache(device) {
@@ -609,10 +638,10 @@ export class SpotifyClient {
       }
     }
     const device = await this.transferToDevice({ play: false });
-    await this.request(`/me/player/play?device_id=${encodeURIComponent(device.id)}`, {
+    await this.toSpeaker(() => this.request(`/me/player/play?device_id=${encodeURIComponent(device.id)}`, {
       method: "PUT",
       body: JSON.stringify(payload)
-    });
+    }));
     return device;
   }
 

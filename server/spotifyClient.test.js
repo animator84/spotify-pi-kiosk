@@ -72,7 +72,7 @@ describe("SpotifyClient", () => {
       if (String(url).includes("/me/player/devices")) {
         return response({ devices: [{ id: "pi-device", name: "raspotify (lofthub)" }] });
       }
-      if (String(url).includes("device_id=pi-device")) {
+      if (/\/me\/player\?/.test(String(url))) {
         return response({
           item: {
             artists: [{ id: "artist-1", name: "Sinatra" }],
@@ -96,9 +96,11 @@ describe("SpotifyClient", () => {
     const state = await client.getState();
 
     expect(state.item.artists[0].images[0].url).toBe("https://artist.jpg");
+    // The state check never names a device (a speaker id the account can't
+    // see made it fail with "Device not found").
     expect(fetchImpl.mock.calls.some(([callUrl]) =>
-      String(callUrl).includes("device_id=pi-device")
-    )).toBe(true);
+      /\/me\/player\?.*device_id/.test(String(callUrl))
+    )).toBe(false);
   });
 
   it("targets pause commands at the Pi device", async () => {
@@ -292,5 +294,24 @@ describe("speaker not linked to a profile", () => {
       code: "SPEAKER_NOT_LINKED",
       message: expect.stringContaining("isn't linked to Child 1's Spotify yet")
     });
+  });
+});
+
+describe("speaker id this profile can't reach", () => {
+  it("forgets the saved id and explains instead of 'Device not found'", async () => {
+    const os = await import("node:os"); const pth = await import("node:path"); const fsp = await import("node:fs/promises");
+    const cachePath = pth.join(os.tmpdir(), `dev-${Math.random()}.json`);
+    await fsp.writeFile(cachePath, JSON.stringify({ byProfile: { kid: { id: "old-speaker", name: "raspotify (lofthub)" } } }));
+    const fetchImpl = vi.fn(async (url) => {
+      if (String(url).includes("device_id=old-speaker")) return response({ error: { status: 404, message: "Device not found" } }, 404);
+      if (String(url).includes("/me/player/devices")) return response({ devices: [] });
+      return response(null, 204);
+    });
+    const store = memoryStore({ refresh_token: "r", access_token: "a", expires_at: Date.now() + 100000 });
+    store.active = async () => ({ id: "kid", name: "Miya" });
+    const client = new SpotifyClient({ config: { ...config(), deviceCachePath: cachePath }, tokenStore: store, fetchImpl });
+    await expect(client.pause()).rejects.toMatchObject({ code: "SPEAKER_NOT_LINKED" });
+    const saved = JSON.parse(await fsp.readFile(cachePath, "utf8"));
+    expect(saved.byProfile.kid).toBeUndefined();
   });
 });
