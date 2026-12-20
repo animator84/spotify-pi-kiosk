@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from "react";
 // tapped to jump there.
 export function LyricsPanel({ lyrics, progress, onSeek }) {
   const listRef = useRef(null);
+  const loading = Boolean(lyrics?.loading);
   const synced = lyrics?.synced;
   let current = -1;
   if (synced) {
@@ -23,6 +24,13 @@ export function LyricsPanel({ lyrics, progress, onSeek }) {
     }
   }, [current, synced]);
 
+  if (loading) {
+    return (
+      <div className="lyPanel is-loading" ref={listRef}>
+        <p className="lyLoading">♪</p>
+      </div>
+    );
+  }
   if (synced) {
     return (
       <div className="lyPanel is-synced" ref={listRef}>

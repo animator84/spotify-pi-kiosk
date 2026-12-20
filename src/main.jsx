@@ -93,11 +93,18 @@ function App() {
 
   const [lyrics, setLyrics] = useState(null);
   const [lyricsOpen, setLyricsOpen] = useState(() => new URLSearchParams(window.location.search).get("lyricsOpen") === "1");
+  // Second tap on Lyrics fills the whole screen with them.
+  const [lyricsFull, setLyricsFull] = useState(() => new URLSearchParams(window.location.search).get("lyricsFull") === "1");
+  const lyricsOpenRef = useRef(lyricsOpen);
+  lyricsOpenRef.current = lyricsOpen;
   // Lyrics for the playing song (one lookup per track; the server caches them).
+  // While someone has lyrics open, a song change shows a "loading" panel
+  // instead of nothing, so the record doesn't flash up (and the screen doesn't
+  // dim) for the second it takes to fetch the next song's words.
   const lyricsKey = item?.id || item?.uri || "";
   useEffect(() => {
     if (isDemo) return undefined;
-    setLyrics(null);
+    setLyrics(lyricsKey && lyricsOpenRef.current ? { loading: true } : null);
     if (!lyricsKey || !item?.name) return undefined;
     let cancelled = false;
     const params = new URLSearchParams({
@@ -109,10 +116,18 @@ function App() {
     });
     api(`/api/lyrics?${params}`)
       .then((data) => {
+        if (cancelled) return;
         const found = data?.lyrics;
-        if (!cancelled && (found?.synced?.length || found?.plain)) setLyrics(found);
+        if (found?.synced?.length || found?.plain) {
+          setLyrics(found);
+        } else {
+          setLyrics(null);
+          // No words for this song: drop out of full screen so it doesn't pop
+          // back by itself on a later song.
+          setLyricsFull(false);
+        }
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setLyrics(null); });
     return () => { cancelled = true; };
   }, [lyricsKey, isDemo]);
   const albumImage = largestImage(item?.album?.images || item?.images || []);
@@ -157,6 +172,12 @@ function App() {
   // Lyrics on screen: someone is reading along, so keep it bright. The
   // spinning record on its own still dims after a minute.
   // Capped at 30 min without a touch so a forgotten screen doesn't stay bright all night.
+  // Leaving the now-playing screen ends full-screen lyrics.
+  const prevViewRef = useRef(view);
+  useEffect(() => {
+    if (prevViewRef.current === "now" && view !== "now") setLyricsFull(false);
+    prevViewRef.current = view;
+  }, [view]);
   const lyricsShowing = view === "now" && hasPlayback && lyricsOpen && Boolean(isDemo ? demoLyricsData : lyrics)
     && idleFor < LYRICS_AWAKE_MAX_MS;
   const dimmed = isPlaying && !lyricsShowing && idleFor > DIM_TIMEOUT_MS;
@@ -749,7 +770,7 @@ function App() {
 
   return (
     <main
-      className={`app ${dimmed ? "is-dimmed" : ""} ${nowFocusMode ? "is-now-focused" : ""} ${showSideControls ? "browseShell" : "nowShell"}`}
+      className={`app ${dimmed ? "is-dimmed" : ""} ${lyricsShowing && lyricsFull ? "is-lyrics-full" : ""} ${nowFocusMode ? "is-now-focused" : ""} ${showSideControls ? "browseShell" : "nowShell"}`}
       onPointerDown={interact}
       onPointerMove={interactOnMove}
     >
@@ -806,7 +827,13 @@ function App() {
               homeDeviceName={config?.deviceName}
               lyrics={isDemo ? demoLyricsData : lyrics}
               lyricsOpen={lyricsOpen}
-              onToggleLyrics={() => { interact(); setLyricsOpen((v) => !v); }}
+              lyricsFull={lyricsFull}
+              onToggleLyrics={() => {
+                interact();
+                if (lyricsOpen) setLyricsFull(true);
+                else setLyricsOpen(true);
+              }}
+              onCloseLyrics={() => { interact(); setLyricsOpen(false); setLyricsFull(false); }}
             />
           </PageLayer>
         ) : null}

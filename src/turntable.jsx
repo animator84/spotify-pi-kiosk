@@ -13,7 +13,9 @@ import {
   Search,
   Shuffle,
   SkipBack,
-  SkipForward
+  SkipForward,
+  Maximize2,
+  X
 } from "lucide-react";
 import { useCoverColors } from "./coverColors.js";
 import "./turntable.css";
@@ -43,7 +45,7 @@ function pickImage(images) {
   return list.find((img) => (img.width || 0) >= 300) || list[list.length - 1] || null;
 }
 
-export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary, onDevices, homeDeviceName, lyrics, lyricsOpen, onToggleLyrics }) {
+export function Turntable({ item, player, progress, onCommand, onSearch, onLibrary, onDevices, homeDeviceName, lyrics, lyricsOpen, lyricsFull, onToggleLyrics, onCloseLyrics }) {
   const isPlaying = Boolean(player?.is_playing);
   const shuffleOn = Boolean(player?.shuffle_state);
   const duration = item?.duration_ms || 0;
@@ -125,7 +127,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
   const [isSeeking, setIsSeeking] = useState(false);
   const seekHold = useRef(null);
   const msFromPointer = (event) => {
-    const rect = seekRef.current.getBoundingClientRect();
+    const rect = (event.currentTarget || seekRef.current).getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     return Math.round(ratio * duration);
   };
@@ -135,7 +137,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
     seeking.current = true;
     setIsSeeking(true);
     clearTimeout(seekHold.current);
-    try { seekRef.current.setPointerCapture(event.pointerId); } catch (_error) {}
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_error) {}
     setSeekMs(msFromPointer(event));
   };
   const onSeekMove = (event) => {
@@ -157,7 +159,12 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
     setSeekMs(null);
   };
   useEffect(() => () => clearTimeout(seekHold.current), []);
-  useEffect(() => setSeekMs(null), [item?.id]);
+  useEffect(() => {
+    // A song change can remove the bar mid-drag; don't leave it "held".
+    seeking.current = false;
+    setIsSeeking(false);
+    setSeekMs(null);
+  }, [item?.id]);
   const shownMs = seekMs ?? progress;
   const shownPct = duration ? Math.min(100, (shownMs / duration) * 100) : 0;
 
@@ -185,7 +192,7 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
       ) : null}
       <div className="ttShade" aria-hidden="true" />
       <div className={`ttDeck ${lyricsOpen && lyrics ? "is-lyrics" : ""}`}>
-        {lyricsOpen && lyrics ? (
+        {lyricsOpen && lyrics && !lyricsFull ? (
           <LyricsPanel lyrics={lyrics} progress={progress} onSeek={(ms) => onCommand("/api/player/seek", { positionMs: ms })} />
         ) : null}
         {lyrics ? (
@@ -193,10 +200,11 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
             type="button"
             className={`lyButton ${lyricsOpen ? "is-on" : ""}`}
             onClick={onToggleLyrics}
-            aria-pressed={Boolean(lyricsOpen)}
+            aria-label={lyricsOpen ? "Lyrics: full screen" : "Lyrics"}
           >
             <MicVocal size={24} strokeWidth={2.2} />
             <span>Lyrics</span>
+            {lyricsOpen ? <span className="lyNext" aria-hidden="true"><Maximize2 size={18} strokeWidth={2.6} /></span> : null}
           </button>
         ) : null}
         <div className="ttDeckInner">
@@ -216,6 +224,57 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
         </div>
         </div>
       </div>
+
+      {lyricsOpen && lyricsFull && lyrics ? (
+        <div className="lyFull" role="dialog" aria-modal="true" aria-label="Lyrics">
+          <div className="lyFullHead">
+            {art ? <img src={art.url} alt="" draggable="false" /> : null}
+            <div className="lyFullHeadText">
+              <div className="lyFullTitle">{item?.name}</div>
+              <div className="lyFullArtist">{artist}</div>
+            </div>
+          </div>
+          <div className="lyFullLyrics">
+            <LyricsPanel lyrics={lyrics} progress={progress} onSeek={(ms) => onCommand("/api/player/seek", { positionMs: ms })} />
+          </div>
+          <div className="lyFullBar">
+            <button type="button" className="lyButton is-on lyFullClose" onClick={onCloseLyrics}>
+              <X size={22} strokeWidth={2.4} />
+              <span>Close lyrics</span>
+            </button>
+            <button type="button" className="lyFullBtn" onClick={() => onCommand("/api/player/previous")} aria-label="Previous song">
+              <SkipBack size={28} fill="currentColor" />
+            </button>
+            <button type="button" className="lyFullBtn is-play" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
+              {isPlaying ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}
+            </button>
+            <button type="button" className="lyFullBtn" onClick={() => onCommand("/api/player/next")} aria-label="Next song">
+              <SkipForward size={28} fill="currentColor" />
+            </button>
+            <span className="lyFullTime">{formatMs(shownMs)}</span>
+            <div
+              className={`ttSeek lyFullSeek ${isSeeking ? "is-dragging" : ""}`}
+            role="slider"
+            tabIndex={0}
+            aria-label="Song position"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration / 1000)}
+            aria-valuenow={Math.round(shownMs / 1000)}
+            aria-valuetext={formatMs(shownMs)}
+            onPointerDown={onSeekDown}
+            onPointerMove={onSeekMove}
+            onPointerUp={onSeekUp}
+            onPointerCancel={onSeekCancel}
+            >
+              <div className="ttTrack">
+                <div className="ttFill" style={{ width: `${shownPct}%` }} />
+                <div className="ttThumb" style={{ left: `${shownPct}%` }} />
+              </div>
+            </div>
+            <span className="lyFullTime">{formatMs(duration)}</span>
+          </div>
+        </div>
+      ) : null}
 
       <div className="ttInfo">
         <div className="ttTopRow">

@@ -14,7 +14,9 @@ const SCREENS = [
   { query: "demo=library", expect: ["class=\"app "] },
   { query: "demo=now", expect: ["class=\"tt ", "ttDeck"] },
   { query: "demo=now&lyricsOpen=1", expect: ["is-lyrics", "lyLine"] },
-  { query: "demo=now&lyricsOpen=1&lyrics=plain", expect: ["is-lyrics", "lyPanel"] }
+  { query: "demo=now&lyricsOpen=1&lyrics=plain", expect: ["is-lyrics", "lyPanel"] },
+  { query: "demo=now&lyricsOpen=1&lyricsFull=1", expect: ["lyFull", "lyFullBar", "lyLine"] },
+  { query: "demo=now&lyricsOpen=1&lyricsFull=1&lyrics=plain", expect: ["lyFull", "lyPlainLine"] }
 ];
 
 const chrome = [
