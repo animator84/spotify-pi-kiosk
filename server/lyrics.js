@@ -33,6 +33,19 @@ function toResult(record) {
 }
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFKC").replace(/\s*[([].*?[)\]]\s*/g, " ").replace(/\s+-\s+.*$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Titles must match exactly once tidied up ("Song" is not "Songbird"). If
+// tidying leaves nothing (a title like "(Intro)"), compare the raw text.
+const sameText = (a, b) => {
+  const na = norm(a); const nb = norm(b);
+  if (!na || !nb) return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  return na === nb;
+};
+// Artists: one name containing the other is enough ("Beyoncé" / "Beyoncé, JAY-Z").
+const sameArtist = (a, b) => {
+  const na = norm(a); const nb = norm(b);
+  if (!na || !nb) return false;
+  return na.includes(nb) || nb.includes(na);
+};
 
 export class LyricsService {
   constructor({ cachePath, fetchImpl = fetch } = {}) {
@@ -43,14 +56,19 @@ export class LyricsService {
     this.saveTimer = null;
   }
 
-  async load() {
-    if (this.cache) return this.cache;
-    try {
-      this.cache = JSON.parse(await fs.readFile(this.cachePath, "utf8"));
-    } catch (_error) {
-      this.cache = {};
+  // Reads the cache file once; lookups that arrive together share the read so
+  // none of them ends up writing into a throwaway copy.
+  load() {
+    if (!this.loading) {
+      this.loading = fs.readFile(this.cachePath, "utf8")
+        .then((text) => JSON.parse(text))
+        .catch(() => null)
+        .then((data) => {
+          this.cache = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+          return this.cache;
+        });
     }
-    return this.cache;
+    return this.loading;
   }
 
   scheduleSave() {
@@ -92,7 +110,7 @@ export class LyricsService {
     // 2. search and pick the closest in length, preferring timed lyrics
     const list = (await this.request("search", { track_name: track, artist_name: artist })) || [];
     const candidates = list
-      .filter((r) => norm(r.trackName) === norm(track) || norm(r.trackName).includes(norm(track)))
+      .filter((r) => sameText(r.trackName, track) && sameArtist(r.artistName, artist))
       .filter((r) => !duration || !r.duration || Math.abs(r.duration - duration) <= 4)
       .sort((a, b) => Number(Boolean(b.syncedLyrics)) - Number(Boolean(a.syncedLyrics))
         || Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration));

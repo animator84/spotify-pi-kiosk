@@ -59,6 +59,8 @@ const DEVICE_HINT_INITIAL_MS = 10000;
 const DEVICE_HINT_VISIBLE_MS = 14000;
 // Playing: dim after 1 min idle. Paused/stopped: go black after 1 min idle.
 const DIM_TIMEOUT_MS = 60000;
+// With lyrics open the screen stays bright, but not forever.
+const LYRICS_AWAKE_MAX_MS = 30 * 60000;
 const BLACK_TIMEOUT_MS = 60000;
 const WAKE_SHIELD_MS = 450;
 const INTERACT_MOVE_THROTTLE_MS = 400;
@@ -89,6 +91,8 @@ function App() {
 
   const item = player?.item || null;
 
+  const [lyrics, setLyrics] = useState(null);
+  const [lyricsOpen, setLyricsOpen] = useState(() => new URLSearchParams(window.location.search).get("lyricsOpen") === "1");
   // Lyrics for the playing song (one lookup per track; the server caches them).
   const lyricsKey = item?.id || item?.uri || "";
   useEffect(() => {
@@ -110,7 +114,6 @@ function App() {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lyricsKey, isDemo]);
   const albumImage = largestImage(item?.album?.images || item?.images || []);
   const artistImage = largestImage(item?.artists?.[0]?.images || []);
@@ -151,11 +154,11 @@ function App() {
   const [switchingId, setSwitchingId] = useState(null);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const demoLyricsData = useMemo(() => (isDemo ? demoLyrics(new URLSearchParams(window.location.search).get("lyrics") || "synced") : null), [isDemo]);
-  const [lyrics, setLyrics] = useState(null);
-  const [lyricsOpen, setLyricsOpen] = useState(() => new URLSearchParams(window.location.search).get("lyricsOpen") === "1");
   // Lyrics on screen: someone is reading along, so keep it bright. The
   // spinning record on its own still dims after a minute.
-  const lyricsShowing = view === "now" && hasPlayback && lyricsOpen && Boolean(isDemo ? demoLyricsData : lyrics);
+  // Capped at 30 min without a touch so a forgotten screen doesn't stay bright all night.
+  const lyricsShowing = view === "now" && hasPlayback && lyricsOpen && Boolean(isDemo ? demoLyricsData : lyrics)
+    && idleFor < LYRICS_AWAKE_MAX_MS;
   const dimmed = isPlaying && !lyricsShowing && idleFor > DIM_TIMEOUT_MS;
   const [devices, setDevices] = useState([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
@@ -956,6 +959,12 @@ function useErrorToast() {
   // Called after any request that worked. A message that only just appeared
   // stays up long enough to read (the status check runs within a second of
   // most taps, so clearing straight away hid messages almost instantly).
+  // Once a message is off screen, the same message may show again straight away.
+  const hide = useCallback(() => {
+    lastShownRef.current = { message: "", at: 0 };
+    setError("");
+  }, []);
+
   const clearError = useCallback(() => {
     const { message, at } = lastShownRef.current;
     if (!message) return;
@@ -963,17 +972,17 @@ function useErrorToast() {
     const left = minimum - (Date.now() - at);
     clearTimeout(dismissTimer.current);
     if (left <= 0) {
-      setError("");
+      hide();
       return;
     }
-    dismissTimer.current = setTimeout(() => setError(""), left);
-  }, []);
+    dismissTimer.current = setTimeout(hide, left);
+  }, [hide]);
 
   // The X button: the person has read it, so close now.
   const dismissError = useCallback(() => {
     clearTimeout(dismissTimer.current);
-    setError("");
-  }, []);
+    hide();
+  }, [hide]);
 
   const showError = useCallback((message) => {
     if (!message) return;
@@ -987,8 +996,8 @@ function useErrorToast() {
     lastShownRef.current = { message, at: now };
     setError(message);
     clearTimeout(dismissTimer.current);
-    dismissTimer.current = setTimeout(() => setError(""), isHintMessage(message) ? 25000 : 8000);
-  }, []);
+    dismissTimer.current = setTimeout(hide, isHintMessage(message) ? 25000 : 8000);
+  }, [hide]);
 
   useEffect(() => () => clearTimeout(dismissTimer.current), []);
 

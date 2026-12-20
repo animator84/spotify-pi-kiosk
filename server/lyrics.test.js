@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -34,9 +35,9 @@ describe("LyricsService", () => {
     const fetchImpl = vi.fn(async (url) => {
       if (String(url).includes("/get?")) return json({}, 404);
       return json([
-        { trackName: "Song", duration: 260, syncedLyrics: "[00:01.00]Wrong" },
-        { trackName: "Song", duration: 201, plainLyrics: "Plain only" },
-        { trackName: "Song (Live)", duration: 199, syncedLyrics: "[00:02.00]Right" }
+        { trackName: "Song", artistName: "Band", duration: 260, syncedLyrics: "[00:01.00]Wrong" },
+        { trackName: "Song", artistName: "Band", duration: 201, plainLyrics: "Plain only" },
+        { trackName: "Song (Live)", artistName: "Band", duration: 199, syncedLyrics: "[00:02.00]Right" }
       ]);
     });
     const svc = new LyricsService({ cachePath: cachePath(), fetchImpl });
@@ -49,5 +50,43 @@ describe("LyricsService", () => {
     expect(await svc.get(song)).toBeNull();
     expect(await svc.get(song)).toBeNull();
     expect(fetchImpl).toHaveBeenCalledTimes(2);   // one get + one search, then cached
+  });
+
+  it("doesn't take another song's lyrics from search", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (String(url).includes("/get?")) return json({}, 404);
+      return json([
+        { trackName: "Songbird", artistName: "Band", duration: 200, syncedLyrics: "[00:01.00]Wrong title" },
+        { trackName: "Song", artistName: "Someone Else", duration: 200, syncedLyrics: "[00:01.00]Wrong artist" }
+      ]);
+    });
+    const svc = new LyricsService({ cachePath: cachePath(), fetchImpl });
+    expect(await svc.get(song)).toBeNull();
+  });
+
+  it("doesn't match everything when the title is only brackets", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (String(url).includes("/get?")) return json({}, 404);
+      return json([{ trackName: "Totally different", artistName: "Band", duration: 200, plainLyrics: "Nope" }]);
+    });
+    const svc = new LyricsService({ cachePath: cachePath(), fetchImpl });
+    expect(await svc.get({ ...song, id: "intro", track: "(Intro)" })).toBeNull();
+  });
+
+  it("keeps both songs when two are looked up at once", async () => {
+    const file = cachePath();
+    const fetchImpl = vi.fn(async () => json({ plainLyrics: "Words" }));
+    const svc = new LyricsService({ cachePath: file, fetchImpl });
+    await Promise.all([svc.get(song), svc.get({ ...song, id: "t2", track: "Other" })]);
+    const cache = await svc.load();
+    expect(Object.keys(cache).sort()).toEqual(["t1", "t2"]);
+  });
+
+  it("copes with a cache file that holds null", async () => {
+    const file = cachePath();
+    await fs.writeFile(file, "null");
+    const fetchImpl = vi.fn(async () => json({ plainLyrics: "Words" }));
+    const svc = new LyricsService({ cachePath: file, fetchImpl });
+    expect(await svc.get(song)).toEqual({ plain: "Words" });
   });
 });

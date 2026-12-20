@@ -17,7 +17,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "prebuild": "node scripts/copy-pinyin-dict.mjs",
-    "predev": "node scripts/copy-pinyin-dict.mjs"
+    "predev": "node scripts/copy-pinyin-dict.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run lint && npm test && npm run build && npm run smoke"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
