@@ -32,6 +32,28 @@ The UI is laid out at 800×480 CSS pixels. On a 1024×600 screen, Chromium is st
 
 ## Install on a Raspberry Pi
 
+### 1. Set up the SD card with your Wi-Fi
+
+The install below downloads the project, so the Pi needs to be online first. The easiest way is to give it your Wi-Fi details while you make the SD card, so it connects by itself the first time it starts.
+
+1. On a computer, install [Raspberry Pi Imager](https://www.raspberrypi.com/software/) and put the SD card in.
+2. Choose your **device** (e.g. Raspberry Pi 3), the **OS** (*Raspberry Pi OS (64-bit)*, the desktop version) and your **SD card**.
+3. In the customisation steps, fill in:
+   - **Hostname:** a name for the Pi, e.g. `kiosk`. You can then reach it as `kiosk.local`.
+   - **Localisation:** your capital city. This also sets the Wi-Fi country, which Wi-Fi needs to work.
+   - **User:** a username and password. You'll use these to log in.
+   - **Wi-Fi:** your network name and password. Use the **same Wi-Fi as your speaker**.
+   - **Remote access:** turn on **SSH** (with a password is fine). This lets you sign in to Spotify from your computer later.
+4. Write the card, put it in the Pi and power it on. The first start takes a few minutes.
+
+Already made the card without Wi-Fi? Plug a keyboard and mouse into the Pi once, click the Wi-Fi icon at the top right of the desktop and pick your network.
+
+> On older versions of Imager, these settings are behind **Edit settings** when it asks *"Would you like to apply OS customisation settings?"*.
+
+### 2. Install the player
+
+On the Pi (in a terminal, or over SSH from your computer with `ssh <user>@kiosk.local`):
+
 ```sh
 git clone https://github.com/animator84/spotify-pi-kiosk.git
 cd spotify-pi-kiosk
@@ -47,7 +69,7 @@ http://127.0.0.1:4928/api/auth/callback
 **Signing in without a keyboard on the Pi.** From another computer on the same network, forward the port over SSH and sign in there:
 
 ```sh
-ssh -L 4928:127.0.0.1:4928 <user>@<pi-address>
+ssh -L 4928:127.0.0.1:4928 <user>@kiosk.local
 # then open http://127.0.0.1:4928 on that computer and log in
 ```
 
@@ -70,7 +92,7 @@ Several people can each use their own Spotify account on the same player, with t
 1. **Allow their account.** Spotify apps in development mode only work for up to 5 people you list. In the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), open your app, go to **User Management**, and add their name and the email of their Spotify account.
 2. **Open the sign-in page on a computer** on the same Wi-Fi:
    ```sh
-   ssh -L 4928:127.0.0.1:4928 <user>@<pi-address>
+   ssh -L 4928:127.0.0.1:4928 <user>@kiosk.local
    ```
    then open **http://127.0.0.1:4928/add** in a **private/incognito window** (so Spotify doesn't reuse your own login).
 3. **They sign in** with their own Spotify account. Their name and picture appear on the player by themselves, and the computer shows "… was added". Adding someone doesn't switch the player to them.
