@@ -194,9 +194,11 @@ function BluetoothAdd({ bluetooth, onBack, onDone }) {
   const [busy, setBusy] = useState(null); // address being paired/connected
   const [problem, setProblem] = useState("");
 
+  const [round, setRound] = useState(0); // "Search again" bumps this
   useEffect(() => {
     let cancelled = false;
     const search = async () => {
+      setProblem("");
       setSearching(true);
       try {
         const list = await bluetooth.scan();
@@ -209,7 +211,7 @@ function BluetoothAdd({ bluetooth, onBack, onDone }) {
     };
     search();
     return () => { cancelled = true; };
-  }, [bluetooth]);
+  }, [bluetooth, round]);
 
   const choose = async (speaker) => {
     setBusy(speaker.address);
@@ -229,7 +231,7 @@ function BluetoothAdd({ bluetooth, onBack, onDone }) {
     <div className="profilesScreen devicePicker" role="dialog" aria-modal="true" aria-label="Add Bluetooth speaker">
       <h1>Add Bluetooth speaker</h1>
       <p className="deviceBtTip">
-        <Bluetooth size={18} /> {problem || "Put your speaker in pairing mode (usually: hold its Bluetooth button until it flashes)."}
+        <Bluetooth size={18} /> {problem || "Put your speaker in pairing mode (hold its Bluetooth button until it flashes). Disconnect it from your phone first."}
       </p>
       <div className="deviceList">
         {found.map((speaker) => {
@@ -258,15 +260,23 @@ function BluetoothAdd({ bluetooth, onBack, onDone }) {
           <p className="deviceSearching"><span className="deviceSpin is-small" aria-hidden="true" /> {found.length ? "Still searching…" : "Searching…"}</p>
         ) : null}
         {!searching && !found.length && !problem ? (
-          <p className="deviceEmpty">No speakers found. Make sure yours is in pairing mode, then go back and try again.</p>
+          <p className="deviceEmpty">No speakers found. Check yours is flashing (pairing mode) and not connected to a phone, then go back and try again.</p>
         ) : null}
       </div>
       <div className="profilesFooter">
         <button type="button" className="profilesBack" onClick={onBack}>
           <ChevronLeft size={26} /> Back
         </button>
-        <span className="profilesHint">Pair once; it reconnects by itself.</span>
-        <span className="deviceFooterSpacer" />
+        {searching ? (
+          <>
+            <span className="profilesHint">Pair once; it reconnects by itself.</span>
+            <span className="deviceFooterSpacer" />
+          </>
+        ) : (
+          <button type="button" className="deviceAdd" disabled={Boolean(busy)} onClick={() => setRound((n) => n + 1)}>
+            <RefreshCw size={22} /> Search again
+          </button>
+        )}
       </div>
     </div>
   );

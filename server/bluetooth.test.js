@@ -127,4 +127,29 @@ describe("Bluetooth", () => {
     expect((await new Bluetooth({ run }).connectedSpeaker()).name).toBe("Kitchen boombox");
     expect(run.mock.calls.filter(([args]) => args[0] === "devices")).toEqual([[["devices", "Connected"], expect.anything()]]);
   });
+
+  it("switches the radio on before searching", async () => {
+    const { run } = fakeBluez();
+    await new Bluetooth({ run }).scan();
+    const cmds = run.mock.calls.map(([args]) => args.join(" "));
+    expect(cmds.findIndex((c) => c === "power on")).toBeLessThan(cmds.findIndex((c) => c.includes("scan")));
+  });
+
+  it("explains when the search can't start", async () => {
+    const { run: base } = fakeBluez();
+    const run = vi.fn(async (args) => (args.includes("scan") ? { code: 1, out: "Failed to start discovery: org.bluez.Error.NotReady" } : base(args)));
+    await expect(new Bluetooth({ run }).scan()).rejects.toThrow(/didn't start searching/);
+  });
+
+  it("lists a speaker that hasn't said what it is yet, but not a phone", () => {
+    expect(parseInfo(`Device ${SPEAKER} (public)\n\tName: Party speaker\n\tPaired: no\n\tConnected: no`).audio).toBe(true);
+    expect(parseInfo(`Device ${SPEAKER} (public)\n\tName: Phone\n\tIcon: phone\n\tClass: 0x005a020c`).audio).toBe(false);
+  });
+
+  it("leaves out nameless passers-by", async () => {
+    const { run: base, state } = fakeBluez();
+    state["4A:11:22:33:44:55"] = { name: "4A-11-22-33-44-55", paired: false, connected: false, audio: true };
+    const run = vi.fn(base);
+    expect((await new Bluetooth({ run }).list()).map((d) => d.name)).toEqual(["Kitchen boombox"]);
+  });
 });

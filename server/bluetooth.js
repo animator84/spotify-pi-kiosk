@@ -28,10 +28,15 @@ export function parseInfo(text) {
   const uuids = [...t.matchAll(/UUID:.*\(([0-9a-f-]+)\)/gi)].map((m) => m[1].toLowerCase());
   const icon = field("Icon");
   const klass = parseInt(field("Class") || "0", 16) || 0;
-  const audio =
-    /audio|headset|headphone/i.test(icon) ||
+  const major = (klass >> 8) & 0x1f; // 1 computer, 2 phone, 4 audio/video, 5 keyboard/mouse, 6 imaging
+  const looksAudio =
+    /audio|headset|headphone|speaker/i.test(icon) ||
     uuids.some((u) => AUDIO_UUIDS.some((a) => u.startsWith(a))) ||
-    ((klass >> 8) & 0x1f) === 0x04; // major device class: audio/video
+    major === 0x04;
+  // Many speakers don't say what they are until paired, so only leave out
+  // things that are clearly something else.
+  const clearlyNot = /input|phone|computer|camera|printer|watch/i.test(icon) || [0x01, 0x02, 0x05, 0x06].includes(major);
+  const audio = looksAudio || !clearlyNot;
   return {
     known: !/not available/i.test(t),
     name: field("Alias") || field("Name"),
@@ -67,7 +72,7 @@ export class BluetoothError extends Error {
 }
 
 export class Bluetooth {
-  constructor({ run = defaultRun, scanSeconds = 8 } = {}) {
+  constructor({ run = defaultRun, scanSeconds = 10 } = {}) {
     this.run = run;
     this.scanSeconds = scanSeconds;
     this.scanning = null;
@@ -83,11 +88,24 @@ export class Bluetooth {
   // bredr` skips the Bluetooth LE noise; older BlueZ only knows `scan on`.
   async discover(seconds) {
     const opts = { timeoutMs: (seconds + 5) * 1000 };
+    // A fresh Pi often has the Bluetooth radio switched off: searching then
+    // finds nothing at all.
+    const power = await this.run(["power", "on"], { timeoutMs: 8000 });
+    if (power.code === -1) throw new BluetoothError("Bluetooth isn't available on this player.", 503);
+    if (/not authorized|access denied/i.test(power.out)) {
+      throw new BluetoothError("The player isn't allowed to use Bluetooth yet. Restart the Pi once (the setup added it to the bluetooth group).", 503);
+    }
+    if (/no default controller|not available/i.test(power.out)) {
+      throw new BluetoothError("The Pi's Bluetooth is switched off. Run: sudo rfkill unblock bluetooth, then restart the Pi.", 503);
+    }
     let result = await this.run(["--timeout", String(seconds), "scan", "bredr"], opts);
     if (result.code !== -1 && /invalid|usage|unknown/i.test(result.out)) {
       result = await this.run(["--timeout", String(seconds), "scan", "on"], opts);
     }
     if (result.code === -1) throw new BluetoothError("Bluetooth isn't available on this player.", 503);
+    if (/failed to start discovery|notready|not ready/i.test(result.out)) {
+      throw new BluetoothError("The Pi's Bluetooth didn't start searching. Restart the Pi and try again.", 503);
+    }
     return result;
   }
 
@@ -97,7 +115,11 @@ export class Bluetooth {
     if (code === -1) throw new BluetoothError("Bluetooth isn't available on this player.", 503);
     const devices = parseDeviceList(out);
     const detailed = await Promise.all(devices.map(async (d) => ({ ...d, ...(await this.info(d.address)) })));
+    // Passing phones, watches and earbuds' Bluetooth LE beacons usually have no
+    // name (BlueZ shows the address instead): leave those out.
+    const unnamed = (d) => !d.name || /^([0-9A-F]{2}[-:]){5}[0-9A-F]{2}$/i.test(d.name);
     return detailed
+      .filter((d) => d.paired || (d.audio && !unnamed(d)))
       .filter((d) => d.audio)
       .map((d) => ({ address: d.address, name: d.name || d.address, paired: d.paired, connected: d.connected }))
       .sort((a, b) => Number(b.connected) - Number(a.connected) || Number(b.paired) - Number(a.paired) || a.name.localeCompare(b.name));
