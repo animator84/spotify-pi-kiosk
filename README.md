@@ -7,12 +7,12 @@ This is a fork of [MostOriginalIGN/spotify-pi-kiosk](https://github.com/MostOrig
 ![Now playing: spinning record with the album as the label, the cover across the background, big controls, a draggable progress bar and a volume bar](images/turntable.png)
 
 <p align="center">
-  <img src="images/device-picker.png" width="49%" alt="Play on: move the music to a speaker, a computer or a phone" />
-  <img src="images/search-pinyin.png" width="49%" alt="Full-screen search keyboard typing pinyin with Chinese suggestions" />
+  <img src="images/library.png" width="49%" alt="Library with a side rail of square buttons: profile, Library, Search, Speaker and Playing" />
+  <img src="images/device-picker.png" width="49%" alt="Play on: your devices, speakers found on your Wi-Fi that aren't linked yet, and Add Bluetooth speaker" />
 </p>
 <p align="center">
-  <img src="images/playlist.png" width="49%" alt="Playlist page listing every song as a large row" />
-  <img src="images/profiles.png" width="49%" alt="Who's listening? Family profiles, each with their own Spotify account" />
+  <img src="images/lyrics-full.png" width="49%" alt="Full-screen lyrics with a bar for Close lyrics, back, pause, next and the progress bar" />
+  <img src="images/search-pinyin.png" width="49%" alt="Full-screen search keyboard typing pinyin with Chinese suggestions" />
 </p>
 
 > [!WARNING]
@@ -85,7 +85,10 @@ sudo apt install -y fonts-wqy-microhei
 
 Several people can each use their own Spotify account on the same player, with their own playlists, recently played and recommendations. If you only use one account you can ignore this: your sign-in becomes the only profile, and the avatar button just leads to Shut down.
 
-<img src="images/profile-add.png" width="49%" alt="Add a family member screen with three steps and a Waiting for a new sign-in card" />
+<p>
+  <img src="images/profiles.png" width="49%" alt="Who's listening? Family profiles, each with their own Spotify account" />
+  <img src="images/profile-add.png" width="49%" alt="Add a family member screen with three steps and a Waiting for a new sign-in card" />
+</p>
 
 **Add a family member**
 
@@ -154,7 +157,7 @@ A 3D-printable vintage-TV case for the Pi and screen, with a wedge base that til
 - A vinyl record spinning at 33⅓ rpm, with the album cover as its label and a tonearm that swings on and off with play/pause.
 - The cover fills the background, fading to near-black behind the controls. The accent colour and the ring around the record are taken from each cover.
 - A big record beside a control column that is always on screen: search, library, device and shuffle (64 px), a 112 px play/pause button with wide back and next buttons below it, and the progress bar.
-- **Lyrics.** When a song has lyrics on [LRCLIB](https://lrclib.net), a Lyrics button appears on the record. Tap it and the lyrics scroll in time with the song (tap a line to jump there); untimed lyrics show as a list to scroll. Lookups are cached on the Pi, and nothing is shown when a song isn't found.
+- **Lyrics.** When a song has lyrics on [LRCLIB](https://lrclib.net), a Lyrics button appears on the record. Tap it and the lyrics scroll in time with the song (tap a line to jump there); untimed lyrics show as a list to scroll. Tap it again for full-screen lyrics with play/pause, skip and the progress bar along the bottom; the screen stays bright while lyrics are showing. Lookups are cached on the Pi, and nothing is shown when a song isn't found.
 - Drag or tap the progress bar to jump to any point in the song. It has a tall touch area, so it's easy to grab.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
 - **Plays wherever your music is.** The controls follow whichever device your account is playing on: your speaker, your computer or a phone. When nothing is playing, they go to the speaker you set up. The device's name is shown under the artist, and turns amber when it isn't your speaker.
