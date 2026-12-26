@@ -125,9 +125,11 @@ Normally the player is only a remote: your Wi-Fi speaker plays the music. To pla
 ~/spotify-pi-kiosk/deploy/setup-bluetooth.sh
 ```
 
-It installs [Raspotify](https://github.com/dtcooper/raspotify) (so the Pi shows up in Spotify as a speaker), sends its sound to whichever Bluetooth speaker is connected, signs it in as whoever is listening, and adds **Add Bluetooth speaker** to the Play on screen. Reboot once afterwards.
+It installs [Raspotify](https://github.com/dtcooper/raspotify) (so the Pi shows up in Spotify as a speaker, e.g. "spotifyremote player"), sends its sound to whichever Bluetooth speaker is connected, and adds **Add Bluetooth speaker** to the Play on screen. Reboot once afterwards.
 
-Then: **Speaker → Add Bluetooth speaker**, put the speaker in pairing mode, tap it. You only pair once; it reconnects by itself.
+Then:
+1. **Link the Pi once from a phone:** open Spotify, tap the speaker icon and pick the Pi's player. It remembers that account. (Spotify doesn't accept the player's own sign-in for this, so a phone has to introduce it once. Another family member can do the same from their phone.)
+2. On the player: **Speaker → Add Bluetooth speaker**, put the speaker in pairing mode (and disconnect it from your phone), tap it. You only pair once; it reconnects by itself.
 
 - On a Raspberry Pi 3B+, Wi-Fi and Bluetooth share one radio. If the sound stutters, connect the Pi to your router's **5 GHz** Wi-Fi.
 - Raspotify isn't made by Spotify. It needs Premium, and a Spotify update can occasionally break it until Raspotify catches up.

@@ -97,7 +97,6 @@ app.get("/api/auth/callback", async (req, res, next) => {
     if (activate) {
       spotify.clearUserCaches();
       await spotify.syncConnectToken();
-      if (config.bluetooth.enabled) restartKioskPlayer();
     }
     events.emit("profiles", { id: profile.id });
     events.emit("auth", { authenticated: true });
@@ -124,10 +123,6 @@ app.post("/api/auth/logout", async (_req, res, next) => {
   try {
     await tokenStore.clear();
     spotify.clearUserCaches();
-    if (config.bluetooth.enabled) {
-      await spotify.syncConnectToken();
-      restartKioskPlayer();
-    }
     events.emit("profiles", {});
     events.emit("auth", { authenticated: await spotify.isAuthenticated() });
     res.json({ ok: true });
@@ -159,9 +154,6 @@ app.post("/api/profiles/:id/activate", async (req, res, next) => {
     await tokenStore.activate(String(req.params.id));
     spotify.clearUserCaches();
     await spotify.syncConnectToken();
-    // The kiosk's own player (for Bluetooth speakers) signs in as whoever is
-    // listening; it picks up the new account when it restarts.
-    if (config.bluetooth.enabled) restartKioskPlayer();
     events.emit("profiles", { id: req.params.id });
     res.json({ profiles: await tokenStore.list() });
   } catch (error) {
@@ -284,14 +276,6 @@ app.post("/api/system/shutdown", (req, res) => {
   }, 1500);
 });
 
-// Restart Raspotify so it signs in with the active profile. setup-bluetooth.sh
-// installs a sudoers rule that allows exactly this command.
-function restartKioskPlayer() {
-  const child = spawn("sudo", ["-n", "/usr/bin/systemctl", "restart", "raspotify.service"], { stdio: "ignore" });
-  child.on("error", (error) => console.error("Couldn't restart Raspotify:", error.message));
-  child.on("exit", (code) => { if (code) console.error(`Raspotify restart exited with ${code}`); });
-}
-
 // Same-origin copy of a Spotify cover image, so the screen can read its
 // colours. Only Spotify's image hosts are allowed.
 const COVER_HOSTS = /^(i\.scdn\.co|mosaic\.scdn\.co|image-cdn-[a-z0-9-]+\.spotifycdn\.com|[a-z0-9-]+\.spotifycdn\.com)$/i;
@@ -401,13 +385,8 @@ function isLocalRequest(req) {
 app.listen(config.port, config.host, () => {
   console.log(`Spotify kiosk listening on http://${config.host}:${config.port}`);
   spotify.isAuthenticated().then((authenticated) => {
-    if (!authenticated) return false;
-    // After a reboot Raspotify may have started with an expired token; give it
-    // a fresh one and restart it once.
-    return spotify.syncConnectToken().then((written) => {
-      if (written && config.bluetooth.enabled) restartKioskPlayer();
-      return written;
-    });
+    if (authenticated) return spotify.syncConnectToken();
+    return false;
   }).catch(() => {});
 });
 

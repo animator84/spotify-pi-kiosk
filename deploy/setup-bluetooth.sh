@@ -7,7 +7,8 @@
 #   1. installs Raspotify, so the Pi itself becomes a Spotify speaker,
 #   2. sends Raspotify's sound to your desktop's audio (PipeWire), which plays
 #      through whichever Bluetooth speaker is connected,
-#   3. signs Raspotify in as whoever is listening on the player,
+#   3. lets you link it once from a phone (Spotify app > speaker icon > this
+#      player); it remembers that account,
 #   4. turns on "Add Bluetooth speaker" in Play on.
 #
 # Tip: on a Raspberry Pi 3B+, Wi-Fi and Bluetooth share one radio. If the sound
@@ -109,21 +110,13 @@ PrivateUsers=no
 RemoveIPC=no
 Environment=XDG_RUNTIME_DIR=/run/user/${USER_UID}
 Environment=PULSE_SERVER=unix:/run/user/${USER_UID}/pulse/native
-EnvironmentFile=-${APP_DIR}/data/connect-token.env
 EOF
 
-echo "==> Letting the player restart Raspotify when you switch profiles"
-RULE="/etc/sudoers.d/spotify-kiosk-raspotify"
-TMP_RULE="$(mktemp)"
-echo "${USER_NAME} ALL=(root) NOPASSWD: /usr/bin/systemctl restart raspotify.service" > "$TMP_RULE"
-if sudo visudo -cf "$TMP_RULE" >/dev/null; then
-  sudo install -m 0440 -o root -g root "$TMP_RULE" "$RULE"
-fi
-rm -f "$TMP_RULE"
-
 echo "==> Turning on Bluetooth speakers in the player"
-set_env SPOTIFY_SYNC_CONNECT_TOKEN "1"
-set_env SPOTIFY_CONNECT_TOKEN_PATH "./data/connect-token.env"
+# Spotify refuses the player's own sign-in for Raspotify ("INVALID_CREDENTIALS"),
+# so Raspotify is linked from a phone instead. Stop handing it a token.
+set_env SPOTIFY_SYNC_CONNECT_TOKEN "0"
+rm -f "$APP_DIR/data/connect-token.env"
 set_env SPOTIFY_BLUETOOTH_AUDIO "1"
 set_env KIOSK_CONNECT_NAME "$KIOSK_NAME"
 
@@ -131,9 +124,11 @@ sudo systemctl daemon-reload
 sudo systemctl restart spotify-kiosk.service
 sleep 3
 sudo systemctl enable raspotify.service >/dev/null 2>&1 || true
+sudo systemctl reset-failed raspotify.service 2>/dev/null || true
 sudo systemctl restart raspotify.service
 
 echo
-echo "Done. On the player: Speaker > Add Bluetooth speaker."
+echo "Done. Now link the Pi once: on your phone, open Spotify, tap the speaker icon"
+echo "and pick \"${KIOSK_NAME}\". Then on the player: Speaker > Add Bluetooth speaker."
 echo "The Pi shows up in Spotify as \"${KIOSK_NAME}\"."
 echo "(Log out and back in, or reboot, once so the Bluetooth group change applies.)"
