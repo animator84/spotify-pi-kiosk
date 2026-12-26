@@ -26,6 +26,13 @@ export const config = {
       ""
   },
   tokenStorePath: process.env.TOKEN_STORE_PATH || "./data/tokens.json",
+  // Bluetooth speakers: the kiosk plays the music itself (Raspotify) and sends
+  // it to a paired Bluetooth speaker. Turned on by deploy/setup-bluetooth.sh.
+  bluetooth: {
+    enabled: process.env.SPOTIFY_BLUETOOTH_AUDIO === "1",
+    // The kiosk's own Spotify Connect name (Raspotify's LIBRESPOT_NAME).
+    kioskDeviceName: cleanDeviceName(process.env.KIOSK_CONNECT_NAME || "")
+  },
   deviceHint: {
     enabled: process.env.DEVICE_HINT_ENABLED !== "0",
     intervalMs: Math.max(

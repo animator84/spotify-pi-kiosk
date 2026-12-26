@@ -9,6 +9,8 @@ import { EventBus } from "./eventBus.js";
 import { SpotifyClient, SpotifyError, spotifyErrorMessage } from "./spotifyClient.js";
 import { MAX_PROFILES, ProfileStore } from "./profileStore.js";
 import { LyricsService } from "./lyrics.js";
+import { LanSpeakerFinder, unlinkedSpeakers } from "./lanSpeakers.js";
+import { Bluetooth, BluetoothError } from "./bluetooth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -22,6 +24,8 @@ const tokenStore = new ProfileStore(
 const spotify = new SpotifyClient({ config: config.spotify, tokenStore });
 const lyricsService = new LyricsService({ cachePath: path.join(path.dirname(config.tokenStorePath), "lyrics-cache.json") });
 const authStates = new Map(); // state -> "login" or "add"
+const lanSpeakers = new LanSpeakerFinder();
+const bluetooth = new Bluetooth();
 
 
 app.use(express.json({ limit: "256kb" }));
@@ -37,6 +41,7 @@ app.get("/api/config", async (_req, res, next) => {
       authenticated: await spotify.isAuthenticated(),
       deviceName: config.spotify.deviceName,
       deviceHint: config.deviceHint,
+      bluetooth: config.bluetooth.enabled,
       envFile: path.join(process.cwd(), ".env"),
       // Shown on the "Add a family member" screen so the SSH command is
       // ready to copy.
@@ -92,6 +97,7 @@ app.get("/api/auth/callback", async (req, res, next) => {
     if (activate) {
       spotify.clearUserCaches();
       await spotify.syncConnectToken();
+      if (config.bluetooth.enabled) restartKioskPlayer();
     }
     events.emit("profiles", { id: profile.id });
     events.emit("auth", { authenticated: true });
@@ -118,6 +124,10 @@ app.post("/api/auth/logout", async (_req, res, next) => {
   try {
     await tokenStore.clear();
     spotify.clearUserCaches();
+    if (config.bluetooth.enabled) {
+      await spotify.syncConnectToken();
+      restartKioskPlayer();
+    }
     events.emit("profiles", {});
     events.emit("auth", { authenticated: await spotify.isAuthenticated() });
     res.json({ ok: true });
@@ -149,6 +159,9 @@ app.post("/api/profiles/:id/activate", async (req, res, next) => {
     await tokenStore.activate(String(req.params.id));
     spotify.clearUserCaches();
     await spotify.syncConnectToken();
+    // The kiosk's own player (for Bluetooth speakers) signs in as whoever is
+    // listening; it picks up the new account when it restarts.
+    if (config.bluetooth.enabled) restartKioskPlayer();
     events.emit("profiles", { id: req.params.id });
     res.json({ profiles: await tokenStore.list() });
   } catch (error) {
@@ -197,7 +210,47 @@ app.get("/api/lyrics", async (req, res) => {
   }
 });
 
-app.get("/api/devices", route(async () => ({ devices: await spotify.listDevices() })));
+app.get("/api/devices", route(async () => {
+  const devices = await spotify.listDevices();
+  const kioskName = config.bluetooth.kioskDeviceName.toLowerCase();
+  if (!config.bluetooth.enabled || !kioskName) return { devices };
+  // The kiosk's own player plays through the connected Bluetooth speaker.
+  const speaker = devices.some((d) => d.name.toLowerCase() === kioskName) ? await bluetooth.connectedSpeaker() : null;
+  return {
+    devices: devices.map((d) => (d.name.toLowerCase() === kioskName ? { ...d, kiosk: true, bluetooth: speaker ? speaker.name : null } : d))
+  };
+}));
+
+// Spotify speakers on the Wi-Fi that this profile can't use yet (Spotify only
+// lists speakers an account has already played on).
+app.get("/api/devices/nearby", route(async (req) => {
+  const [devices, found] = await Promise.all([
+    spotify.listDevices().catch(() => null),
+    lanSpeakers.find({ fresh: req.query.fresh === "1" })
+  ]);
+  // Without the account's own list we can't tell what's unlinked: say nothing
+  // rather than call every speaker "not linked".
+  if (!devices) return { profileName: "", speakers: [] };
+  const exclude = config.bluetooth.kioskDeviceName ? [config.bluetooth.kioskDeviceName] : [];
+  const profile = tokenStore.active ? await tokenStore.active().catch(() => null) : null;
+  return {
+    profileName: profile?.name || "",
+    speakers: unlinkedSpeakers(found, devices, { exclude }).map(({ name, type }) => ({ name, type }))
+  };
+}));
+
+// ---------- Bluetooth speakers (only when set up with deploy/setup-bluetooth.sh)
+function bluetoothRoute(handler) {
+  return route(async (req) => {
+    if (!config.bluetooth.enabled) throw new BluetoothError("Bluetooth speakers aren't set up on this player.", 404);
+    return handler(req);
+  });
+}
+app.get("/api/bluetooth", bluetoothRoute(async () => ({ devices: await bluetooth.list() })));
+app.post("/api/bluetooth/scan", bluetoothRoute(async () => ({ devices: await bluetooth.scan() })));
+app.post("/api/bluetooth/pair", bluetoothRoute(async (req) => ({ device: await bluetooth.pair(req.body?.address) })));
+app.post("/api/bluetooth/connect", bluetoothRoute(async (req) => ({ device: await bluetooth.connect(req.body?.address) })));
+app.post("/api/bluetooth/forget", bluetoothRoute(async (req) => bluetooth.forget(req.body?.address)));
 app.post("/api/devices/transfer", route(async (req) => spotify.transferTo(String(req.body?.id || "")), true));
 app.put("/api/player/play", route(async (req) => spotify.play(req.body || {}), true));
 app.put("/api/player/pause", route(async () => spotify.pause(), true));
@@ -226,6 +279,14 @@ app.post("/api/system/shutdown", (req, res) => {
     });
   }, 1500);
 });
+
+// Restart Raspotify so it signs in with the active profile. setup-bluetooth.sh
+// installs a sudoers rule that allows exactly this command.
+function restartKioskPlayer() {
+  const child = spawn("sudo", ["-n", "/usr/bin/systemctl", "restart", "raspotify.service"], { stdio: "ignore" });
+  child.on("error", (error) => console.error("Couldn't restart Raspotify:", error.message));
+  child.on("exit", (code) => { if (code) console.error(`Raspotify restart exited with ${code}`); });
+}
 
 // Same-origin copy of a Spotify cover image, so the screen can read its
 // colours. Only Spotify's image hosts are allowed.
@@ -315,7 +376,7 @@ if (process.env.NODE_ENV !== "development") {
 }
 
 app.use((error, _req, res, _next) => {
-  const status = error instanceof SpotifyError ? error.status || 500 : 500;
+  const status = error instanceof SpotifyError || error instanceof BluetoothError ? error.status || 500 : 500;
   console.error(error);
   res.status(status).json({
     error: spotifyErrorMessage(error),
@@ -336,8 +397,13 @@ function isLocalRequest(req) {
 app.listen(config.port, config.host, () => {
   console.log(`Spotify kiosk listening on http://${config.host}:${config.port}`);
   spotify.isAuthenticated().then((authenticated) => {
-    if (authenticated) return spotify.syncConnectToken();
-    return false;
+    if (!authenticated) return false;
+    // After a reboot Raspotify may have started with an expired token; give it
+    // a fresh one and restart it once.
+    return spotify.syncConnectToken().then((written) => {
+      if (written && config.bluetooth.enabled) restartKioskPlayer();
+      return written;
+    });
   }).catch(() => {});
 });
 

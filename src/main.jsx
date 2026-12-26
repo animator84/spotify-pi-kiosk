@@ -31,6 +31,7 @@ import {
   VirtualKeyboard
 } from "./virtualKeyboard.jsx";
 import { readDemoMode } from "./demoMode.js";
+import { DeviceIcon } from "./turntable.jsx";
 import { Turntable } from "./turntable.jsx";
 import { SearchScreen } from "./searchScreen.jsx";
 import { rememberSearch } from "./recentSearches.js";
@@ -43,7 +44,7 @@ import {
   demoProfiles
 } from "./profiles.jsx";
 import "./profiles.css";
-import { DevicePicker, demoDevices } from "./devicePicker.jsx";
+import { DevicePicker, demoBluetooth, demoDevices, demoNearby } from "./devicePicker.jsx";
 import { demoLyrics } from "./lyrics.jsx";
 
 const REFRESH_PLAYING_MS = 15000;
@@ -168,6 +169,7 @@ function App() {
   const [profileScreen, setProfileScreen] = useState(null); // null | "who" | "add"
   const [switchingId, setSwitchingId] = useState(null);
   const [devicesOpen, setDevicesOpen] = useState(false);
+  const [nearby, setNearby] = useState({ speakers: [], profileName: "" });
   const demoLyricsData = useMemo(() => (isDemo ? demoLyrics(new URLSearchParams(window.location.search).get("lyrics") || "synced") : null), [isDemo]);
   // Lyrics on screen: someone is reading along, so keep it bright. The
   // spinning record on its own still dims after a minute.
@@ -269,7 +271,9 @@ function App() {
     if (isDemo) {
       setConfig({ configured: true, authenticated: true, deviceName: "Living-room speaker", deviceHint: { enabled: true, intervalMs: 300000 } });
       setHome(demoHome());
-      setPlayer(demoMode === "now" ? demoPlayer() : null);
+      // ?demo&playing=1 shows the library with something playing (rail shows Speaker + Playing).
+      const demoPlaying = new URLSearchParams(window.location.search).get("playing") === "1";
+      setPlayer(demoMode === "now" || demoPlaying ? demoPlayer() : null);
       setView(demoMode === "now" ? "now" : "library");
       setProfiles(demoProfiles());
       return;
@@ -414,11 +418,11 @@ function App() {
   }, [interact, loadHome]);
 
   // ----- Play on (device picker) -----
-  const openDevices = async () => {
-    interact();
-    setDevicesOpen(true);
+  // Demo: ?bt=1 shows the Bluetooth parts as if the player were set up for them.
+  const demoBt = isDemo && new URLSearchParams(window.location.search).get("bt") === "1";
+  const loadDevices = async () => {
     if (isDemo) {
-      setDevices(demoDevices(player, config?.deviceName));
+      setDevices(demoDevices(player, config?.deviceName, { bluetooth: demoBt }));
       return;
     }
     setDevicesLoading(true);
@@ -431,6 +435,39 @@ function App() {
       setDevicesLoading(false);
     }
   };
+  // Spotify speakers on the Wi-Fi this profile hasn't linked yet. Takes a few
+  // seconds (it listens on the network), so it fills in after the main list.
+  const nearbySeq = useRef(0);
+  const loadNearby = async (fresh = false) => {
+    const seq = ++nearbySeq.current; // only the newest answer counts
+    if (isDemo) {
+      setNearby({ speakers: demoNearby(), profileName: activeProfile?.name || "" });
+      return;
+    }
+    try {
+      const data = await api(`/api/devices/nearby${fresh ? "?fresh=1" : ""}`);
+      if (seq === nearbySeq.current) setNearby({ speakers: data?.speakers || [], profileName: data?.profileName || "" });
+    } catch (_error) {
+      if (seq === nearbySeq.current) setNearby({ speakers: [], profileName: "" });
+    }
+  };
+  const openDevices = async () => {
+    interact();
+    setDevicesOpen(true);
+    setNearby({ speakers: [], profileName: "" }); // may belong to another profile
+    loadNearby();
+    await loadDevices();
+  };
+  const bluetoothApi = useMemo(() => {
+    if (demoBt) return demoBluetooth();
+    if (!config?.bluetooth) return null;
+    const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+    return {
+      scan: async () => (await post("/api/bluetooth/scan"))?.devices || [],
+      pair: async (address) => (await post("/api/bluetooth/pair", { address }))?.device,
+      connect: async (address) => (await post("/api/bluetooth/connect", { address }))?.device
+    };
+  }, [demoBt, config?.bluetooth]);
 
   const moveToDevice = async (device) => {
     interact();
@@ -792,6 +829,7 @@ function App() {
           onHome={goHome}
           onSearch={openSearch}
           onNow={openNowPlaying}
+          onDevices={openDevices}
           profile={activeProfile}
           showProfile={Boolean(config?.authenticated)}
           onProfiles={openProfiles}
@@ -871,6 +909,11 @@ function App() {
           busyId={movingTo}
           onPick={moveToDevice}
           onBack={() => { interact(); setDevicesOpen(false); }}
+          nearby={nearby.speakers}
+          profileName={nearby.profileName}
+          onCheckNearby={async () => { interact(); await Promise.all([loadDevices(), loadNearby(true)]); }}
+          onRefresh={() => { loadDevices(); loadNearby(); }}
+          bluetooth={bluetoothApi}
         />
       ) : null}
       {profileScreen === "who" ? (
@@ -1082,7 +1125,7 @@ function PowerOverlay({ step, onCancel, onConfirm }) {
   );
 }
 
-function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow, profile, showProfile, onProfiles }) {
+function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch, onNow, onDevices, profile, showProfile, onProfiles }) {
   return (
     <nav className="sideRail" aria-label="Library controls">
       {showProfile ? <ProfileRailButton profile={profile} onOpen={onProfiles} /> : null}
@@ -1101,6 +1144,11 @@ function SideControls({ hasPlayback, searchActive, searchOpen, onHome, onSearch,
       >
         <Search size={34} />
         <span className="railLabel">Search</span>
+      </button>
+      {/* Always there, so linking a speaker works even before anything plays. */}
+      <button className="railButton speakerRailButton" onClick={onDevices} aria-label="Speaker: choose where the music plays">
+        <DeviceIcon type="Speaker" size={30} />
+        <span className="railLabel">Speaker</span>
       </button>
       {hasPlayback ? (
         <button className="railButton nowRailButton" onClick={onNow} aria-label="Now playing">

@@ -249,3 +249,11 @@ html.is-kiosk, html.is-kiosk * { cursor: none !important; }
 
 /* Messages sit above the full-screen lyrics bar instead of covering it. */
 .app.is-lyrics-full .toast { bottom: 104px; }
+
+/* ---------- Side rail: five square buttons, evenly stacked ---------- */
+.sideRail { gap: 10px; padding: 12px 0; }
+.railButton { width: 82px; height: 82px; border-radius: 22px; gap: 4px; }
+.railButton svg { width: 30px; height: 30px; }
+.railLabel, .railProfileName { font-size: 14px; }
+.nowRailButton, .speakerRailButton { margin-top: 0; }
+.railProfileName { max-width: 72px; }

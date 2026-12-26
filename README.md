@@ -116,6 +116,22 @@ On the player, the **Add** card on "Who's listening?" shows the same steps (with
 ~/spotify-pi-kiosk/update.sh
 ```
 
+### Bluetooth speakers (optional)
+
+Normally the player is only a remote: your Wi-Fi speaker plays the music. To play through a **Bluetooth** speaker instead, the Pi has to play the music itself. Update first, then run the setup once on the Pi:
+
+```sh
+~/spotify-pi-kiosk/update.sh
+~/spotify-pi-kiosk/deploy/setup-bluetooth.sh
+```
+
+It installs [Raspotify](https://github.com/dtcooper/raspotify) (so the Pi shows up in Spotify as a speaker), sends its sound to whichever Bluetooth speaker is connected, signs it in as whoever is listening, and adds **Add Bluetooth speaker** to the Play on screen. Reboot once afterwards.
+
+Then: **Speaker → Add Bluetooth speaker**, put the speaker in pairing mode, tap it. You only pair once; it reconnects by itself.
+
+- On a Raspberry Pi 3B+, Wi-Fi and Bluetooth share one radio. If the sound stutters, connect the Pi to your router's **5 GHz** Wi-Fi.
+- Raspotify isn't made by Spotify. It needs Premium, and a Spotify update can occasionally break it until Raspotify catches up.
+
 ### Lean boot (optional)
 
 ```sh
@@ -140,7 +156,7 @@ A 3D-printable vintage-TV case for the Pi and screen, with a wedge base that til
 - Drag or tap the progress bar to jump to any point in the song. It has a tall touch area, so it's easy to grab.
 - Vertical volume bar: drag or tap it, or use the big + and − buttons. A drag sends one change when you lift your finger.
 - **Plays wherever your music is.** The controls follow whichever device your account is playing on: your speaker, your computer or a phone. When nothing is playing, they go to the speaker you set up. The device's name is shown under the artist, and turns amber when it isn't your speaker.
-- **Play on.** Tap the device button (or the device name) to see every Spotify Connect device and move the music to one with a tap.
+- **Play on.** Tap **Speaker** in the side rail (or the device name under the artist) to see every Spotify Connect device and move the music to one with a tap. Speakers on your Wi-Fi that the current profile hasn't linked yet are listed too, with how to link them. With the optional [Bluetooth setup](#bluetooth-speakers-optional), you can pair Bluetooth speakers from the same screen.
 
 **Search**
 - Full-screen keyboard with big keys (about 70×87 px each), no Shift key, and a 123/ABC toggle.
@@ -192,8 +208,10 @@ See `.env.example`.
 | `DEVICE_HINT_INTERVAL_MS` | Default `300000` (5 min) |
 | `SPOTIFY_SYNC_CONNECT_TOKEN` | Set to `1` for librespot/Raspotify token file sync |
 | `SPOTIFY_CONNECT_TOKEN_PATH` | Where to write the token (set by the installer when Raspotify is enabled) |
+| `SPOTIFY_BLUETOOTH_AUDIO` | `1` turns on Bluetooth speakers in Play on (set by `deploy/setup-bluetooth.sh`) |
+| `KIOSK_CONNECT_NAME` | The Pi's own Spotify name (Raspotify's `LIBRESPOT_NAME`), set by the Bluetooth setup |
 
-Raspotify support from the original project is still there (see `deploy/`), but this fork is set up as a remote for a Wi-Fi speaker.
+Raspotify support from the original project is still there (see `deploy/`). This fork is set up as a remote for a Wi-Fi speaker; `deploy/setup-bluetooth.sh` adds Raspotify for Bluetooth speakers.
 
 ## Credits and license
 

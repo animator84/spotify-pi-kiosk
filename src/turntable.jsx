@@ -284,13 +284,6 @@ export function Turntable({ item, player, progress, onCommand, onSearch, onLibra
           <button className="ttSquare" onClick={onLibrary} aria-label="Library">
             <ListMusic size={28} strokeWidth={2.2} />
           </button>
-          <button
-            className={`ttSquare ${awayFromHome ? "is-on" : ""}`}
-            onClick={onDevices}
-            aria-label={`Playing on ${deviceName}. Choose a device`}
-          >
-            <DeviceIcon type={player?.device?.type} />
-          </button>
           <div className="ttSpacer" />
           <button
             className={`ttSquare ${shuffleOn ? "is-on" : ""}`}

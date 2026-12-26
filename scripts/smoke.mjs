@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 const PORT = 4939;
 const SCREENS = [
   { query: "demo=library", expect: ["class=\"app "] },
+  { query: "demo=library&playing=1", expect: ["speakerRailButton", "nowRailButton"] },
   { query: "demo=now", expect: ["class=\"tt ", "ttDeck"] },
   { query: "demo=now&lyricsOpen=1", expect: ["is-lyrics", "lyLine"] },
   { query: "demo=now&lyricsOpen=1&lyrics=plain", expect: ["is-lyrics", "lyPanel"] },
