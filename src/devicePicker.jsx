@@ -28,6 +28,7 @@ export function DevicePicker({
   onPick,
   onBack,
   nearby = [],
+  kioskPending = null, // { name, speaker }: Bluetooth connected, but this player's Spotify isn't listed
   profileName = "",
   onCheckNearby,
   onRefresh,
@@ -36,6 +37,20 @@ export function DevicePicker({
   const [screen, setScreen] = useState({ name: "list" });
   const who = profileName || "this account";
 
+  if (screen.name === "kiosk") {
+    return (
+      <LinkHelp
+        speaker={{ name: kioskPending?.name || "this player" }}
+        who={who}
+        lead={`${kioskPending?.speaker || "Your Bluetooth speaker"} is connected to the player, but Spotify doesn't show the player for ${who === "this account" ? "this account" : who} yet. Link it once from a phone:`}
+        onBack={() => setScreen({ name: "list" })}
+        onCheck={async () => {
+          await onCheckNearby?.();
+          setScreen({ name: "list" });
+        }}
+      />
+    );
+  }
   if (screen.name === "link") {
     return (
       <LinkHelp
@@ -113,6 +128,15 @@ export function DevicePicker({
             </button>
           );
         })}
+        {kioskPending ? (
+          <button type="button" className="deviceRow is-found" onClick={() => setScreen({ name: "kiosk" })}>
+            <span className="deviceRowIcon"><Bluetooth size={32} /></span>
+            <span className="deviceRowText">
+              <strong>{kioskPending.speaker}</strong>
+              <span>Connected · tap to finish setting up</span>
+            </span>
+          </button>
+        ) : null}
         {nearby.length ? (
           <>
             <p className="deviceSection"><Wifi size={16} /> Found on your Wi-Fi, not linked to {who} yet</p>
@@ -152,15 +176,15 @@ export function DevicePicker({
   );
 }
 
-function LinkHelp({ speaker, who, onBack, onCheck }) {
+function LinkHelp({ speaker, who, lead, onBack, onCheck }) {
   const [checking, setChecking] = useState(false);
   return (
     <div className="profilesScreen devicePicker" role="dialog" aria-modal="true" aria-label={`Link ${speaker.name}`}>
       <h1>Link {speaker.name}</h1>
       <div className="deviceHelp">
         <p className="deviceHelpLead">
-          It's on your Wi-Fi, but {who === "this account" ? "this Spotify account hasn't" : `${who} hasn't`} played on it from Spotify yet.
-          Spotify only lets the player use speakers the account already knows.
+          {lead || <>It's on your Wi-Fi, but {who === "this account" ? "this Spotify account hasn't" : `${who} hasn't`} played on it from Spotify yet.
+          Spotify only lets the player use speakers the account already knows.</>}
         </p>
         <ol>
           <li><b>1</b><span>On a phone or tablet signed in to Spotify as <strong>{who}</strong>, play any song.</span></li>

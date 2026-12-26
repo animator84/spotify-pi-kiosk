@@ -170,6 +170,7 @@ function App() {
   const [switchingId, setSwitchingId] = useState(null);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const [nearby, setNearby] = useState({ speakers: [], profileName: "" });
+  const [kioskPending, setKioskPending] = useState(null);
   const demoLyricsData = useMemo(() => (isDemo ? demoLyrics(new URLSearchParams(window.location.search).get("lyrics") || "synced") : null), [isDemo]);
   // Lyrics on screen: someone is reading along, so keep it bright. The
   // spinning record on its own still dims after a minute.
@@ -422,13 +423,16 @@ function App() {
   const demoBt = isDemo && new URLSearchParams(window.location.search).get("bt") === "1";
   const loadDevices = async () => {
     if (isDemo) {
-      setDevices(demoDevices(player, config?.deviceName, { bluetooth: demoBt }));
+      const pending = demoBt && new URLSearchParams(window.location.search).get("kiosk") === "pending";
+      setDevices(demoDevices(player, config?.deviceName, { bluetooth: demoBt && !pending }));
+      setKioskPending(pending ? { name: "Kiosk 01", speaker: "Bose SoundLink" } : null);
       return;
     }
     setDevicesLoading(true);
     try {
       const data = await api("/api/devices");
       setDevices(data?.devices || []);
+      setKioskPending(data?.kioskPending || null);
     } catch (apiError) {
       showError(`Couldn't list devices: ${apiError.message}`);
     } finally {
@@ -910,6 +914,7 @@ function App() {
           onPick={moveToDevice}
           onBack={() => { interact(); setDevicesOpen(false); }}
           nearby={nearby.speakers}
+          kioskPending={kioskPending}
           profileName={nearby.profileName}
           onCheckNearby={async () => { interact(); await Promise.all([loadDevices(), loadNearby(true)]); }}
           onRefresh={() => { loadDevices(); loadNearby(); }}

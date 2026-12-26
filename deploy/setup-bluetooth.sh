@@ -79,6 +79,9 @@ set_conf() { write_kv "$CONF_TMP" "$1" "$2"; }
 set_conf LIBRESPOT_NAME "$KIOSK_NAME"
 set_conf LIBRESPOT_BACKEND "pulseaudio"
 set_conf LIBRESPOT_ONEVENT "/usr/local/bin/spotify-kiosk-raspotify-event"
+# Let Raspotify remember an account that links it from a phone (Spotify app >
+# speaker icon > this player), so it stays signed in after a restart.
+sed -i 's/^LIBRESPOT_DISABLE_CREDENTIAL_CACHE=/#LIBRESPOT_DISABLE_CREDENTIAL_CACHE=/' "$CONF_TMP"
 sudo install -m 0644 -o root -g root "$CONF_TMP" /etc/raspotify/conf
 rm -f "$CONF_TMP"
 sudo install -m 0755 "$APP_DIR/deploy/spotify-kiosk-raspotify-event" /usr/local/bin/spotify-kiosk-raspotify-event

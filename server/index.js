@@ -215,9 +215,13 @@ app.get("/api/devices", route(async () => {
   const kioskName = config.bluetooth.kioskDeviceName.toLowerCase();
   if (!config.bluetooth.enabled || !kioskName) return { devices };
   // The kiosk's own player plays through the connected Bluetooth speaker.
-  const speaker = devices.some((d) => d.name.toLowerCase() === kioskName) ? await bluetooth.connectedSpeaker() : null;
+  const speaker = await bluetooth.connectedSpeaker();
+  const hasKiosk = devices.some((d) => d.name.toLowerCase() === kioskName);
   return {
-    devices: devices.map((d) => (d.name.toLowerCase() === kioskName ? { ...d, kiosk: true, bluetooth: speaker ? speaker.name : null } : d))
+    devices: devices.map((d) => (d.name.toLowerCase() === kioskName ? { ...d, kiosk: true, bluetooth: speaker ? speaker.name : null } : d)),
+    // A speaker is connected, but Spotify doesn't list this player's own
+    // Spotify for this account yet (not signed in, or still starting).
+    kioskPending: !hasKiosk && speaker ? { name: config.bluetooth.kioskDeviceName, speaker: speaker.name } : null
   };
 }));
 
